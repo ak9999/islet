@@ -122,3 +122,56 @@ boot and logs the hash. `cargo xtask gba-replay` builds it, runs mGBA and
 compares the hash with the replay file's. It isn't part of `xtask check`,
 because CI has no emulator. M1 result: same hash (0x8fb5c145) on x86 tests,
 x86 desktop and the ARM7 GBA.
+
+## D-014 — Two asset steps: compose (vendor → `assets/src`) and build
+
+`assets/compose.toml` records exactly which 16×16 cells are cut from which
+pack sheet, and how they are layered (e.g. a bush drawn over grass).
+`assetc compose` writes the curated images to `assets/src/`, which is
+committed. `assetc build` reads only `assets/src` and the manifest, so CI and
+fresh clones work without the 110 MB vendor packs. Hand-edited art can also go
+straight into `assets/src/`; just leave it out of compose.toml so a re-compose
+doesn't overwrite it.
+
+## D-015 — Generated files are committed and checked
+
+`assetc build` writes `crates/game-data/src/generated/*`,
+`platforms/desktop/{assets/atlas.png, src/generated/atlas.rs}` and
+`platforms/gba/gfx/*`. Generation is a pure function (sorted maps, fixed PNG
+settings), so output is byte-identical every run. `cargo xtask check` runs
+`assetc check`, which fails if any committed generated file is stale.
+Generated Rust is marked `#[rustfmt::skip]` and `#[allow(missing_docs)]`.
+
+## D-016 — Tile ids, unused cells, and outside the room
+
+A metatile id is its cell index in the tileset image (row by row), then the
+next tileset continues numbering. Tiled (M3) uses the same order. Unused
+cells (`_`) still take an id but are flagged solid, so a stray reference can't
+open a hole in a wall. Outside the room, `TileId::OUTSIDE` (255) is not in the
+table, and unknown ids are treated as solid. Adding tiles: append them, because
+reordering changes ids.
+
+## D-017 — Every colour snapped to the GBA's 15-bit palette
+
+The pipeline converts every pixel to RGB555 and back (`x<<3 | x>>2`) before
+writing the desktop atlas and the GBA images. Desktop and browser therefore
+show exactly the colours the GBA will. Validation rejects semi-transparent
+pixels and more than 15 colours in any 8×8 block. Background colour sets are
+packed into at most 16 palettes (currently 2), and each sprite palette group
+must fit in 15 colours (currently 1 group).
+
+## D-018 — GBA graphics format: PNGs for now, decided in M4
+
+`platforms/gba/gfx/` currently holds GBA-legal PNGs: `bg_tiles.png` (metatiles
+in id order, 16 per row) and `sprites/*.png`. M4 decides between feeding these
+to agb's import macros and having assetc emit raw 4bpp tile and palette data.
+The validation rules above apply either way.
+
+## D-019 — Animation model
+
+Animations (`game_data::sprites::ANIMS`) are frame lists with a fixed number of
+ticks per frame, and are stepped by counting (no division). The player has
+idle and walk animations for each of the four facings. Walking starts on step 1, so a
+foot is already forward and movement feels immediate. Turning while walking keeps
+the step, so the feet don't reset. The player character is the pack's "Boy"
+sheet (4 columns = down/up/left/right; rows 0-3 = walk cycle).

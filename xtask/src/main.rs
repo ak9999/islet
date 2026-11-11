@@ -18,7 +18,9 @@ usage: cargo xtask <command> [options]
 
 commands:
   check            fmt, clippy, tests, no_std build, wasm build, GBA build
-  assets           run the asset pipeline (tools/assetc)
+  assets [--compose]
+                   validate assets and regenerate data (tools/assetc);
+                   --compose first rebuilds assets/src from the vendor packs
   run [args..]     run the desktop build (args go to the game)
   web [--no-serve] build the browser version into dist/web/ and serve it on :8080
   windows [--run]  cross-compile the Windows .exe and zip it into dist/
@@ -48,7 +50,7 @@ fn main() -> ExitCode {
 
     let result = match cmd {
         "check" => check(),
-        "assets" => assets(),
+        "assets" => assets(rest.iter().any(|a| a == "--compose")),
         "run" => run_desktop(rest),
         "web" => web(!rest.iter().any(|a| a == "--no-serve")),
         "windows" => windows(rest.iter().any(|a| a == "--run")),
@@ -84,6 +86,9 @@ fn check() -> Result {
     step("rustfmt (workspace)")?;
     cargo(&["fmt", "--all", "--check"])?;
 
+    step("generated asset files are up to date")?;
+    cargo(&["run", "--quiet", "-p", "assetc", "--", "check"])?;
+
     step("clippy (native, -D warnings)")?;
     cargo(&["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"])?;
 
@@ -106,8 +111,14 @@ fn check() -> Result {
     Ok(())
 }
 
-fn assets() -> Result {
-    cargo(&["run", "--quiet", "-p", "assetc", "--"])
+fn assets(compose: bool) -> Result {
+    if compose {
+        if !Path::new("assets/vendor/ninja_adventure/LICENSE.txt").is_file() {
+            return Err("--compose needs the vendor packs; see assets/vendor/README.md".into());
+        }
+        cargo(&["run", "--quiet", "-p", "assetc", "--", "compose"])?;
+    }
+    cargo(&["run", "--quiet", "-p", "assetc", "--", "build"])
 }
 
 fn run_desktop(args: &[String]) -> Result {

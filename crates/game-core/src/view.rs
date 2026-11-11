@@ -8,14 +8,13 @@ use crate::world::{ROOM_TILES, TileId};
 /// Hardware sprite budget per frame (§3.5).
 pub const MAX_SPRITES: usize = 64;
 
-/// Which graphic a sprite uses. M2 generates the real list into `game-data`.
+/// Which sprite sheet a sprite uses (`game_data::sprites::*`).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default, Debug)]
 pub struct SpriteId(pub u16);
 
 impl SpriteId {
-    /// The player character. Frames are `facing * 4 + walk_frame`, where
-    /// facing is `Dir as u8` (down, up, left, right).
-    pub const PLAYER: SpriteId = SpriteId(0);
+    /// The player character.
+    pub const PLAYER: SpriteId = SpriteId(game_data::sprites::PLAYER);
 }
 
 /// One sprite to draw.
@@ -23,7 +22,7 @@ impl SpriteId {
 pub struct SpriteCmd {
     /// Graphic.
     pub id: SpriteId,
-    /// Animation frame within the graphic.
+    /// Frame index within the sheet (numbered row by row).
     pub frame: u8,
     /// Screen x of the top-left corner.
     pub x: i16,

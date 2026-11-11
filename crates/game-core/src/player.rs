@@ -6,6 +6,7 @@
 use crate::fx::Fx;
 use crate::input::Input;
 use crate::world::Room;
+use game_data::sprites::{ANIMS, anim};
 
 /// Walking speed in pixels per tick (1/60 s). 1.25 px/tick = 75 px/s,
 /// about 4.7 tiles per second.
@@ -17,8 +18,12 @@ pub const DIAGONAL_SPEED: Fx = Fx::from_raw((320 * 181) >> 8);
 /// it when pushing straight into it. Half the hitbox width feels forgiving
 /// without letting you clip through walls.
 pub const NUDGE_MAX: i32 = 6;
-/// Ticks per walk-animation frame.
-pub const WALK_FRAME_TICKS: u8 = 8;
+/// Idle animation per facing (indexed by `Dir as usize`).
+const IDLE_ANIMS: [u16; 4] =
+    [anim::PLAYER_IDLE_DOWN, anim::PLAYER_IDLE_UP, anim::PLAYER_IDLE_LEFT, anim::PLAYER_IDLE_RIGHT];
+/// Walk animation per facing (indexed by `Dir as usize`).
+const WALK_ANIMS: [u16; 4] =
+    [anim::PLAYER_WALK_DOWN, anim::PLAYER_WALK_UP, anim::PLAYER_WALK_LEFT, anim::PLAYER_WALK_RIGHT];
 
 /// The collision box relative to the 16×16 sprite's top-left corner. It
 /// covers the lower part of the body (the "feet"), so the head can overlap
@@ -38,7 +43,7 @@ pub struct HitBox {
 /// The player's hitbox.
 pub const HITBOX: HitBox = HitBox { x: 2, y: 6, w: 12, h: 10 };
 
-/// Facing direction. The discriminants match the walk-animation row order.
+/// Facing direction. The discriminants index `IDLE_ANIMS`/`WALK_ANIMS`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
 #[repr(u8)]
 pub enum Dir {
@@ -80,23 +85,63 @@ pub struct Player {
     pub y: Fx,
     /// Which way the player looks.
     pub facing: Dir,
-    walk_ticks: u8,
+    anim: AnimState,
+}
+
+/// Which animation is playing and how far along it is.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct AnimState {
+    /// Animation id (`game_data::sprites::anim::*`).
+    pub id: u16,
+    /// Index into the animation's frame list.
+    pub step: u8,
+    /// Ticks spent on the current step.
+    pub ticks: u8,
+}
+
+impl AnimState {
+    const fn new(id: u16) -> AnimState {
+        AnimState { id, step: 0, ticks: 0 }
+    }
+
+    /// Advance one tick, looping at the end. Counting instead of dividing
+    /// (no hardware divide on the GBA).
+    fn advance(&mut self) {
+        let Some(a) = ANIMS.get(usize::from(self.id)) else { return };
+        self.ticks = self.ticks.saturating_add(1);
+        if self.ticks >= a.ticks {
+            self.ticks = 0;
+            self.step = self.step.saturating_add(1);
+            if usize::from(self.step) >= a.frames.len() {
+                self.step = 0;
+            }
+        }
+    }
+
+    /// The sheet frame to show now.
+    pub fn frame(&self) -> u8 {
+        ANIMS
+            .get(usize::from(self.id))
+            .and_then(|a| a.frames.get(usize::from(self.step)))
+            .copied()
+            .unwrap_or(0)
+    }
 }
 
 impl Player {
     /// A player standing at whole-pixel position (x, y).
     pub const fn new(x: i32, y: i32) -> Player {
-        Player { x: Fx::from_int(x), y: Fx::from_int(y), facing: Dir::Down, walk_ticks: 0 }
+        Player {
+            x: Fx::from_int(x),
+            y: Fx::from_int(y),
+            facing: Dir::Down,
+            anim: AnimState::new(IDLE_ANIMS[0]),
+        }
     }
 
-    /// Walk-cycle frame 0..=3 (0 when standing still).
-    pub const fn walk_frame(&self) -> u8 {
-        (self.walk_ticks / WALK_FRAME_TICKS) & 3
-    }
-
-    /// Internal walk timer (for state hashing).
-    pub const fn walk_ticks(&self) -> u8 {
-        self.walk_ticks
+    /// Current animation state (for drawing and state hashing).
+    pub const fn anim(&self) -> AnimState {
+        self.anim
     }
 
     /// Hitbox in playfield pixels: (x, y, w, h).
@@ -110,7 +155,7 @@ impl Player {
         self.update_facing(input);
 
         if dx == 0 && dy == 0 {
-            self.walk_ticks = 0;
+            self.anim = AnimState::new(IDLE_ANIMS[self.facing as usize]);
             return;
         }
         let speed = if dx != 0 && dy != 0 { DIAGONAL_SPEED } else { WALK_SPEED };
@@ -128,8 +173,20 @@ impl Player {
         }
 
         // Animate while trying to walk, even against a wall (like pushing).
-        // Wrap within one 4-frame cycle so the u8 never overflows.
-        self.walk_ticks = (self.walk_ticks + 1) % (WALK_FRAME_TICKS * 4);
+        self.play_walk();
+    }
+
+    /// Keep the walk cycle going. Turning keeps the step phase so the feet
+    /// don't reset; starting from standing begins on step 1 (a foot already
+    /// forward), which makes movement start feeling immediate.
+    fn play_walk(&mut self) {
+        let want = WALK_ANIMS[self.facing as usize];
+        if !WALK_ANIMS.contains(&self.anim.id) {
+            self.anim = AnimState { id: want, step: 1, ticks: 0 };
+            return;
+        }
+        self.anim.id = want;
+        self.anim.advance();
     }
 
     /// Facing rules: keep the current facing while its direction is still
@@ -322,5 +379,37 @@ mod tests {
         input.update(Buttons::UP);
         p.update(&input, &TEST_ROOM);
         assert_eq!(p.facing, Dir::Up);
+    }
+
+    #[test]
+    fn walk_animation_cycles_and_idles() {
+        let mut p = Player::new(112, 64);
+        assert_eq!(p.anim().id, anim::PLAYER_IDLE_DOWN);
+        let walk = &ANIMS[usize::from(anim::PLAYER_WALK_RIGHT)];
+        let mut seen = [false; 256];
+        let mut input = Input::default();
+        for _ in 0..(walk.ticks as usize * walk.frames.len() * 2) {
+            input.update(Buttons::RIGHT);
+            p.update(&input, &TEST_ROOM);
+            assert_eq!(p.anim().id, anim::PLAYER_WALK_RIGHT);
+            seen[usize::from(p.anim().frame())] = true;
+        }
+        assert!(walk.frames.iter().all(|&f| seen[usize::from(f)]), "every walk frame shown");
+        input.update(Buttons::NONE);
+        p.update(&input, &TEST_ROOM);
+        assert_eq!(p.anim().id, anim::PLAYER_IDLE_RIGHT);
+    }
+
+    #[test]
+    fn turning_keeps_walk_phase() {
+        let mut p = Player::new(112, 64);
+        run(&mut p, Buttons::RIGHT, 12);
+        let step = p.anim().step;
+        let mut input = Input::default();
+        input.update(Buttons::RIGHT);
+        input.update(Buttons::UP);
+        p.update(&input, &TEST_ROOM);
+        assert_eq!(p.anim().id, anim::PLAYER_WALK_UP);
+        assert!(p.anim().step == step || p.anim().step == (step + 1) % 4);
     }
 }

@@ -7,8 +7,9 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-# Intentionally empty: core must build for bare-metal targets (GBA).
-# Do not add crates that pull in `std`, `rand`, `getrandom`, floats, etc.
+# Core must build for bare-metal targets (GBA). Only add no_std crates; never
+# anything that pulls in `std`, `rand`, `getrandom`, floats, etc.
+game-data.workspace = true
 
 [lints]
 workspace = true

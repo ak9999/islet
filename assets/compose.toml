@@ -1,0 +1,84 @@
+# How the curated images in assets/src/ are cut out of the vendor packs.
+# Rebuild them with `cargo xtask assets --compose` (needs assets/vendor/).
+# Coordinates in `layers` are in 16 px cells of the source image; layers are
+# drawn bottom to top (pixels with alpha < 128 are skipped).
+
+[sources]
+floor = "vendor/ninja_adventure/Backgrounds/Tilesets/TilesetFloor.png"
+nature = "vendor/ninja_adventure/Backgrounds/Tilesets/TilesetNature.png"
+boy = "vendor/ninja_adventure/Actor/Character/Boy/SpriteSheet.png"
+
+# ------------------------------------------------------------------ overworld
+[[image]]
+out = "src/tilesets/overworld.png"
+grid = [8, 2]
+
+[[image.cell]]
+pos = [0, 0]
+note = "GRASS"
+layers = ["floor 0 12"]
+
+[[image.cell]]
+pos = [1, 0]
+note = "GRASS_A"
+layers = ["floor 1 12"]
+
+[[image.cell]]
+pos = [2, 0]
+note = "GRASS_B"
+layers = ["floor 2 12"]
+
+[[image.cell]]
+pos = [3, 0]
+note = "GRASS_C"
+layers = ["floor 3 12"]
+
+[[image.cell]]
+pos = [4, 0]
+note = "GRASS_D"
+layers = ["floor 2 11"]
+
+[[image.cell]]
+pos = [5, 0]
+note = "FLOWERS"
+layers = ["floor 0 12", "nature 6 11"]
+
+[[image.cell]]
+pos = [6, 0]
+note = "TREE_TL"
+layers = ["floor 0 12", "nature 16 0"]
+
+[[image.cell]]
+pos = [7, 0]
+note = "TREE_TR"
+layers = ["floor 0 12", "nature 17 0"]
+
+[[image.cell]]
+pos = [0, 1]
+note = "BUSH"
+layers = ["floor 0 12", "nature 0 10"]
+
+[[image.cell]]
+pos = [1, 1]
+note = "ROCK"
+layers = ["floor 0 12", "nature 8 12"]
+
+[[image.cell]]
+pos = [2, 1]
+note = "STONE"
+layers = ["floor 0 12", "nature 18 9"]
+
+[[image.cell]]
+pos = [6, 1]
+note = "TREE_BL"
+layers = ["floor 0 12", "nature 16 1"]
+
+[[image.cell]]
+pos = [7, 1]
+note = "TREE_BR"
+layers = ["floor 0 12", "nature 17 1"]
+
+# ---------------------------------------------------------------------- hero
+[[image]]
+out = "src/sprites/player.png"
+copy = ["boy", 0, 0, 64, 112]

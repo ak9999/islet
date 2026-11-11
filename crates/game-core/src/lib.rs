@@ -147,7 +147,10 @@ impl Game {
         h.i32(self.player.x.raw());
         h.i32(self.player.y.raw());
         h.u8(self.player.facing as u8);
-        h.u8(self.player.walk_ticks());
+        let anim = self.player.anim();
+        h.u16(anim.id);
+        h.u8(anim.step);
+        h.u8(anim.ticks);
         h.u8(self.hud.health);
         h.u8(self.hud.max_health);
         for t in self.room.tiles() {
@@ -161,7 +164,7 @@ impl Game {
         let p = &self.player;
         self.sprites.push(SpriteCmd {
             id: SpriteId::PLAYER,
-            frame: (p.facing as u8) * 4 + p.walk_frame(),
+            frame: p.anim().frame(),
             x: clamp_i16(p.x.floor()),
             y: clamp_i16(p.y.floor() + i32::from(HUD_H)),
             flip_x: false,

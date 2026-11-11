@@ -79,3 +79,18 @@ Fixed-point maths (`Fx`), button input (`Buttons`), `FrameView`, and a player bo
 - **Replays as tests:** `ISLET_RECORD=my.replay cargo xtask run` records your play session. Dropping the file into `crates/game-core/tests/replays/` makes it a regression test.
 - **Tuning:** the knobs are at the top of `crates/game-core/src/player.rs`: `WALK_SPEED` (1.25 px/frame) and `NUDGE_MAX` (6 px). After changing them, run `UPDATE_GOLDEN=1 cargo test -p game-core --test replay` to accept the new golden hash.
 - **Not yet:** the GBA screen still shows only the dark-blue backdrop (rendering the room is M4). Real art arrives in M2.
+
+---
+
+# Milestone 2 report: asset pipeline and real art
+
+**Status: done.** The game now uses real art from the Ninja Adventure pack, converted by a pipeline that refuses anything the GBA couldn't display.
+
+- **Look:** `cargo xtask run`. The room has grass, flowers, bushes, boulders and a tree, and the player is the pack's "Boy" character with walk animations in all four directions.
+- **How art gets in:** `assets/compose.toml` records which pieces are cut from the pack. `assets/manifest.toml` names each tile (and says whether it's solid) and lists the animations. `cargo xtask assets` checks everything against the GBA's limits, then generates the code and images every platform uses. `docs/DESIGN.md` has a step-by-step "add a tile" guide.
+- **Acceptance checks:**
+  - Running the pipeline twice gives byte-identical files.
+  - A deliberately broken tile (21 colours in one 8×8 block) is rejected with a message naming the tile and position.
+  - CI now also fails if someone changes art without regenerating.
+- **Still the same game:** the movement replay produces exactly the same positions as in M1. The GBA still computes the identical result.
+- **Not yet:** the GBA screen is still blue (drawing there is M4), and the HUD hearts are placeholders (M6).

@@ -1,0 +1,52 @@
+# Asset manifest (PLAN.md §5.2): every graphic the game uses, with stable
+# names. `cargo xtask assets` validates these against the GBA limits and
+# generates crates/game-data, the desktop atlas and the GBA graphics.
+#
+# Ids are assigned in file order: renaming is free, but reordering or
+# inserting changes ids (and the replay hashes), so add new entries at the end.
+
+# ---------------------------------------------------------------- tilesets
+# 16×16 metatiles, numbered row by row. `_` marks an unused cell.
+
+[[tileset]]
+name = "overworld"
+image = "src/tilesets/overworld.png"
+tiles = [
+    # row 0
+    { name = "GRASS" },
+    { name = "GRASS_A" },
+    { name = "GRASS_B" },
+    { name = "GRASS_C" },
+    { name = "GRASS_D" },
+    { name = "FLOWERS" },
+    { name = "TREE_TL", solid = true },
+    { name = "TREE_TR", solid = true },
+    # row 1
+    { name = "BUSH", solid = true },
+    { name = "ROCK", solid = true },
+    { name = "STONE", solid = true },
+    { name = "_" },
+    { name = "_" },
+    { name = "_" },
+    { name = "TREE_BL", solid = true },
+    { name = "TREE_BR", solid = true },
+]
+
+# ----------------------------------------------------------------- sprites
+# Frames are numbered row by row. Character sheets from the pack have 4
+# columns (facing down, up, left, right) and the walk cycle in rows 0-3.
+
+[[sprite]]
+name = "PLAYER"
+image = "src/sprites/player.png"
+frame = [16, 16]
+anim = [
+    { name = "IDLE_DOWN", frames = [0], ticks = 1 },
+    { name = "IDLE_UP", frames = [1], ticks = 1 },
+    { name = "IDLE_LEFT", frames = [2], ticks = 1 },
+    { name = "IDLE_RIGHT", frames = [3], ticks = 1 },
+    { name = "WALK_DOWN", frames = [0, 4, 8, 12], ticks = 8 },
+    { name = "WALK_UP", frames = [1, 5, 9, 13], ticks = 8 },
+    { name = "WALK_LEFT", frames = [2, 6, 10, 14], ticks = 8 },
+    { name = "WALK_RIGHT", frames = [3, 7, 11, 15], ticks = 8 },
+]

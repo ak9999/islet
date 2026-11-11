@@ -56,6 +56,33 @@ See DECISIONS D-011 for the numbers. The rules:
   replay file (with its hash) to drop into `crates/game-core/tests/replays/`.
 - `cargo xtask gba-replay`: same replay on the GBA, same hash expected.
 
+## Asset workflow (M2)
+
+```
+assets/vendor/ (packs, not committed)
+   │  cargo xtask assets --compose      (assets/compose.toml says what to cut)
+   ▼
+assets/src/ (curated PNGs, committed) + assets/manifest.toml (names, flags, animations)
+   │  cargo xtask assets                (validates GBA limits, then generates)
+   ▼
+crates/game-data/src/generated/   tile ids + collision flags, sprite/animation tables
+platforms/desktop/assets/atlas.png + src/generated/atlas.rs   texture atlas + rects
+platforms/gba/gfx/                GBA-legal PNGs (used from M4)
+```
+
+To add a tile:
+1. Add a `[[image.cell]]` to `assets/compose.toml` with its source cell and
+   layers, or draw it directly into `assets/src/tilesets/overworld.png`.
+2. Give it a name (and `solid = true` if it blocks) at the same position in
+   the `tiles` list of `assets/manifest.toml`.
+3. Run `cargo xtask assets`, which validates it and regenerates everything.
+   Use `game_data::tiles::NAME` (or a `TileId` constant) in code.
+4. Commit the source image, the manifest and the generated files.
+   `cargo xtask check` fails if you forget step 3.
+
+To add an animation, add an entry to the sprite's `anim` list; frames are
+sheet frame numbers counted row by row.
+
 ## Tiled workflow
 
 To be written in M3 (layers: ground, detail, collision, entities).

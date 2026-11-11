@@ -82,3 +82,54 @@
 
 **Manual play-test notes**
 - Waiting for the human's play-test.
+
+## M2 — Asset pipeline and real art (2026-11-11)
+
+**Done**
+- `tools/assetc` (library + CLI):
+  - `compose`: vendor packs → curated `assets/src/` images, as recorded in
+    `assets/compose.toml`;
+  - `build`: validates against the GBA rules, then generates game-data, the
+    desktop atlas and the GBA PNGs;
+  - `check`: fails if generated files are stale.
+- GBA validation:
+  - tileset size is a multiple of 16; sprite frames use GBA shapes;
+  - no semi-transparent pixels;
+  - at most 15 colours per 8×8 block;
+  - background colour sets pack into at most 16 palettes;
+  - each sprite palette group has at most 15 colours, and there are at most 16 groups;
+  - names are valid, unique constants; animation frames exist; ticks are 1..=255;
+  - at most 256 metatile ids.
+
+  Every problem is reported, each naming the tile and pixel position.
+- Curated art (Ninja Adventure, CC0):
+  - overworld tileset: grass and 4 variants, flowers, bush, boulder, stone,
+    a 2×2 tree;
+  - player: the "Boy" sheet with 8 animations (idle and walk for 4 facings).
+- `game-core` uses the generated tile ids, collision flags and animation
+  tables. The test room keeps M1's collision layout, with decoration added.
+- Desktop and web draw from the generated atlas (embedded in the binary).
+- `xtask assets [--compose]`; `xtask check` now includes `assetc check`.
+
+**Verified**
+- `cargo xtask check` passes. New tests: 8 assetc validation/determinism
+  tests and 6 image/palette unit tests; core now has 32 unit tests.
+- Broken-image acceptance: with 16 extra colours injected into the real
+  ROCK tile, `cargo xtask assets` fails with "tile `ROCK` (cell 9 at 16,16):
+  the 8×8 block at (16,16) has 21 colours; the GBA allows 15 per 8×8 block"
+  and writes nothing.
+- Determinism acceptance: `cargo xtask assets --compose` run twice after
+  committing leaves `git status` clean.
+- The M1 replay produces the same positions and facings as in M1 (trace diffed).
+  The golden hash changed to 0x09c07ca5 only because tile ids and animation
+  state are part of the hash. The GBA matches it (`xtask gba-replay`).
+- Desktop and headless-Chrome screenshots show the real art; walk frames are
+  correct for each facing.
+
+**Deferred / open**
+- The GBA still shows only the backdrop. Rendering `gfx/` is M4 (D-018).
+- The HUD is still placeholder rectangles (M6). Sounds aren't in the manifest
+  yet (M8).
+
+**Manual play-test notes**
+- Waiting for the human's play-test of M1 movement feel and M2 art.
