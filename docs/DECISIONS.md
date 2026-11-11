@@ -76,3 +76,49 @@ Wine is installed the same way
 (`flatpak install --user flathub org.winehq.Wine//stable-26.08`).
 `cargo xtask windows --run` uses a system `wine` if present, otherwise this
 Flatpak. It passes the screenshot path as a `Z:\...` Windows path.
+
+## D-010 — `FrameView` shape for M1
+
+`bg_layers` is `[Option<BgLayer>; 2]`. One room is visible normally; two
+during the M3 scroll transition. Each layer gives the room's screen position, so
+frontends never deal with the HUD offset. Sprite positions are also screen
+pixels. `text_box` is left out until M6 (dialogue). Player sprite frames are
+`facing * 4 + walk_frame` (facing order: down, up, left, right), matching the
+column/row layout of character sheets in the art pack. M2 may refine this.
+
+## D-011 — Movement model and tuning
+
+All in `crates/game-core/src/player.rs`:
+- Walk speed 1.25 px/tick (75 px/s ≈ 4.7 tiles/s). Diagonal speed per axis
+  is ×181/256 (≈0.707), so diagonals aren't faster.
+- The hitbox is 12×10 px at the bottom of the 16×16 sprite (the feet). The head
+  may overlap walls above, which gives the usual top-down depth look.
+- Movement goes one axis at a time, one whole pixel at a time. Being blocked on
+  one axis doesn't stop the other, which is what gives wall sliding.
+- **Corner nudge:** when pushing straight (single direction) into a corner
+  that the hitbox overlaps by ≤ `NUDGE_MAX` = 6 px, the player slides
+  sideways towards the opening. On a tie, left/up wins (deterministic).
+- **Facing:** the current facing is kept while still held; otherwise a newly
+  pressed direction (vertical before horizontal); otherwise any held one.
+- Opposite directions held together (keyboard) cancel out.
+
+These are first guesses; tune them by feel.
+
+## D-012 — Replay files and golden hashes
+
+Text format, one `<ticks> <BUTTONS>` run per line, e.g. `30 UP+RIGHT`; `-`
+means nothing is held. The expected hash goes in a `#! hash 0x…` comment line.
+Every `crates/game-core/tests/replays/*.replay` is a test (seed 0). The
+desktop build can record (`ISLET_RECORD=f.replay`) and play
+(`ISLET_REPLAY=f.replay`) these, so a bug found while playing can become a
+regression test by copying the file into that folder. After an
+*intentional* gameplay change:
+`UPDATE_GOLDEN=1 cargo test -p game-core --test replay`, then review the diff.
+
+## D-013 — Cross-platform determinism check on the GBA
+
+The GBA crate has a `replay-check` feature that plays the golden replay at
+boot and logs the hash. `cargo xtask gba-replay` builds it, runs mGBA and
+compares the hash with the replay file's. It isn't part of `xtask check`,
+because CI has no emulator. M1 result: same hash (0x8fb5c145) on x86 tests,
+x86 desktop and the ARM7 GBA.

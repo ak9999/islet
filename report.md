@@ -67,3 +67,15 @@ The `.rs` files have comments that explain Rust concepts as they come up (`no_st
 ## Next: Milestone 1
 
 Fixed-point maths (`Fx`), button input (`Buttons`), `FrameView`, and a player box that moves in 8 directions and slides along the walls of a hard-coded 15×9 room. M1 also adds the first replay test with a golden hash. Desktop gets keyboard controls; the GBA already compiles the same core.
+
+---
+
+# Milestone 1 report: core loop and movement
+
+**Status: built and tested.** One thing only you can check: whether the movement *feels* right. Run `cargo xtask run` and walk around.
+
+- **What you can do:** walk a placeholder character around a test room with arrows/WASD. Walls stop you, you slide along them when moving diagonally, and walking into a corner you only clip by a few pixels slides you around it, as in Link's Awakening. Press F1 to see the collision box.
+- **Determinism proven on three platforms:** a scripted 740-tick replay gives the same state hash (0x8fb5c145) in the unit tests, the desktop build and the GBA (in mGBA). This is the payoff of the no-floats, fixed-point design: the ARM GBA computes bit-for-bit what the PC does.
+- **Replays as tests:** `ISLET_RECORD=my.replay cargo xtask run` records your play session. Dropping the file into `crates/game-core/tests/replays/` makes it a regression test.
+- **Tuning:** the knobs are at the top of `crates/game-core/src/player.rs`: `WALK_SPEED` (1.25 px/frame) and `NUDGE_MAX` (6 px). After changing them, run `UPDATE_GOLDEN=1 cargo test -p game-core --test replay` to accept the new golden hash.
+- **Not yet:** the GBA screen still shows only the dark-blue backdrop (rendering the room is M4). Real art arrives in M2.

@@ -15,6 +15,10 @@ agb = "=0.25.0"
 game-core = { path = "../../crates/game-core" }
 game-data = { path = "../../crates/game-data" }
 
+[features]
+# Play the golden replay at boot and log its state hash (determinism check).
+replay-check = []
+
 [profile.dev]
 opt-level = 3
 debug = true

@@ -1,0 +1,30 @@
+# islet replay v1
+# M1 movement tour of the test room, scripted by hand. Starts at tile (7,4).
+#
+# `#! hash` is the expected Game::state_hash() after the last tick (seed 0).
+# Regenerate after an intentional gameplay change with:
+#   UPDATE_GOLDEN=1 cargo test -p game-core --test replay
+#! hash 0x8fb5c145
+30 -
+# into the left wall, then the top-left corner
+90 LEFT
+60 UP
+# slide along the top wall diagonally
+40 UP+RIGHT
+# push into the top of the rock block (too far off to be nudged)
+60 DOWN
+50 RIGHT
+# straight down to the bottom wall
+80 DOWN
+40 RIGHT
+# push up into the rock at (10,5)
+60 UP
+# 2 px misaligned with the gap at column 9: corner-nudged through it
+10 LEFT
+80 UP
+40 DOWN+LEFT
+40 DOWN+RIGHT
+# buttons that do nothing yet
+20 A
+10 B+START
+30 -

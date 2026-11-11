@@ -34,6 +34,9 @@ impl Rgb15 {
     }
 }
 
+/// Colour shown where nothing is drawn (the GBA "backdrop").
+pub const BACKDROP: Rgb15 = Rgb15::new(4, 6, 12);
+
 const fn expand5(c: u8) -> u8 {
     (c << 3) | (c >> 2)
 }

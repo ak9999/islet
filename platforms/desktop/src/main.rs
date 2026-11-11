@@ -1,15 +1,21 @@
 //! Desktop + web frontend.
 //!
-//! Draws the game's 240×160 logical screen into an off-screen texture (a
-//! "render target"), then scales that texture up by a whole number and centres
-//! it in the window (letterboxing). Gameplay lives in `game-core`; this file
-//! only deals with windows, timing and pixels.
+//! Each displayed frame: read the keyboard, run as many fixed 60 Hz ticks as
+//! real time requires, draw the game's `FrameView` into a 240×160 off-screen
+//! texture, then scale that up by a whole number and centre it in the window.
+//! Gameplay lives in `game-core`; this crate only deals with windows,
+//! timing, input devices and pixels.
 
 // Release builds on Windows are GUI apps (no console window pops up). Debug
 // builds keep the console so `println!` output stays visible.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use game_core::{Game, Rgb15, SCREEN_H, SCREEN_W, TICKS_PER_SECOND, test_pattern};
+mod automation;
+mod keyboard;
+mod render;
+
+use automation::Automation;
+use game_core::{Game, SCREEN_H, SCREEN_W, TICKS_PER_SECOND};
 use macroquad::prelude::*;
 
 const DEFAULT_SCALE: i32 = 4;
@@ -26,26 +32,6 @@ fn window_conf() -> Conf {
         window_resizable: true,
         high_dpi: false,
         ..Default::default()
-    }
-}
-
-/// Convert a GBA colour to macroquad's colour type.
-fn to_mq(c: Rgb15) -> Color {
-    let (r, g, b) = c.to_rgb888();
-    Color::from_rgba(r, g, b, 255)
-}
-
-/// Optional automation hook: `ISLET_SCREENSHOT=out.png` renders a few frames,
-/// saves the window contents and exits. Used for headless/CI smoke tests.
-/// Not available in the browser (no environment variables there).
-fn screenshot_path() -> Option<String> {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        std::env::var("ISLET_SCREENSHOT").ok()
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        None
     }
 }
 
@@ -77,21 +63,27 @@ async fn main() {
     target.texture.set_filter(FilterMode::Nearest);
     let camera = logical_camera(w, h, target.clone());
 
+    let mut auto = Automation::from_env();
     // Seed from the clock. Only the frontend may read time; core stays pure.
-    let seed = (macroquad::miniquad::date::now() * 1000.0) as u64 as u32;
-    let mut game = Game::new(seed);
+    let clock_seed = (macroquad::miniquad::date::now() * 1000.0) as u64 as u32;
+    let mut game = Game::new(auto.seed(clock_seed));
 
     let tick_dt = 1.0 / TICKS_PER_SECOND as f32;
     let mut accumulator = 0.0_f32;
-    let screenshot = screenshot_path();
     let mut frames_drawn = 0_u32;
+    let mut debug = false;
+
+    // Handle the window's close button ourselves so recordings get saved.
+    prevent_quit();
 
     loop {
         // --- simulate at a fixed 60 Hz, independent of monitor refresh rate.
+        let live = keyboard::read();
         accumulator += get_frame_time();
         let mut ticks = 0;
         while accumulator >= tick_dt && ticks < MAX_TICKS_PER_FRAME {
-            game.tick();
+            game.tick(auto.next_input(live));
+            auto.after_tick(&game);
             accumulator -= tick_dt;
             ticks += 1;
         }
@@ -99,18 +91,13 @@ async fn main() {
             accumulator = 0.0;
         }
 
+        if is_key_pressed(KeyCode::F1) {
+            debug = !debug;
+        }
+
         // --- draw the logical 240×160 screen into the render target.
         set_camera(&camera);
-        clear_background(to_mq(test_pattern::BACKDROP));
-        for r in test_pattern::RECTS {
-            draw_rectangle(
-                f32::from(r.x),
-                f32::from(r.y),
-                f32::from(r.w),
-                f32::from(r.h),
-                to_mq(r.color),
-            );
-        }
+        render::draw(&game.frame(), debug);
 
         // --- scale it onto the real window with letterboxing.
         set_default_camera();
@@ -127,20 +114,24 @@ async fn main() {
             DrawTextureParams { dest_size: Some(vec2(dw, dh)), ..Default::default() },
         );
 
+        if is_quit_requested() {
+            break;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if is_key_pressed(KeyCode::Escape) {
             break;
         }
 
         frames_drawn += 1;
-        if let Some(path) = &screenshot
-            && frames_drawn == 10
-        {
-            get_screen_data().export_png(path);
-            println!("saved {path} after {} ticks", game.frame_count());
+        if auto.screenshot_due(frames_drawn) {
+            if let Some(path) = &auto.screenshot {
+                get_screen_data().export_png(path);
+                println!("saved {path} after {} ticks", game.frame_count());
+            }
             break;
         }
 
         next_frame().await;
     }
+    auto.finish(&game);
 }

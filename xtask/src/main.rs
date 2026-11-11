@@ -24,6 +24,7 @@ commands:
   windows [--run]  cross-compile the Windows .exe and zip it into dist/
   gba              build the GBA ROM into dist/islet.gba
   gba-run          build the GBA ROM and open it in mGBA
+  gba-replay       play the golden replay in mGBA and compare its state hash
   dist             build every release artifact that can be made on Linux
 ";
 
@@ -53,6 +54,7 @@ fn main() -> ExitCode {
         "windows" => windows(rest.iter().any(|a| a == "--run")),
         "gba" => gba().map(|_| ()),
         "gba-run" => gba_run(),
+        "gba-replay" => gba_replay(),
         "dist" => dist(),
         "help" | "-h" | "--help" => {
             print!("{HELP}");
@@ -97,7 +99,7 @@ fn check() -> Result {
 
     step("GBA: rustfmt, clippy, release build (nightly)")?;
     gba_cargo(&["fmt", "--check"])?;
-    gba_cargo(&["clippy", "--release", "--", "-D", "warnings"])?;
+    gba_cargo(&["clippy", "--release", "--all-features", "--", "-D", "warnings"])?;
     gba_cargo(&["build", "--release"])?;
 
     println!("\nxtask check: all checks passed");
@@ -199,25 +201,36 @@ fn windows(smoke_run: bool) -> Result {
     Ok(())
 }
 
-/// Builds the ROM and returns its path.
+/// Builds the release ROM into dist/islet.gba and returns its path.
 fn gba() -> Result<PathBuf> {
+    build_rom(&[], Path::new("dist/islet.gba"))
+}
+
+/// Builds the GBA crate with the given cargo features and fixes the header.
+fn build_rom(features: &[&str], rom: &Path) -> Result<PathBuf> {
     step("building GBA ROM (nightly, release)")?;
-    gba_cargo(&["build", "--release"])?;
+    let joined = features.join(",");
+    let mut args = vec!["build", "--release"];
+    if !features.is_empty() {
+        args.extend(["--features", joined.as_str()]);
+    }
+    gba_cargo(&args)?;
     if !have("agb-gbafix") {
         return Err("`agb-gbafix` not found: run `cargo install agb-gbafix`".into());
     }
-    fs::create_dir_all("dist").map_err(io_err("dist"))?;
-    let rom = PathBuf::from("dist/islet.gba");
+    if let Some(dir) = rom.parent() {
+        fs::create_dir_all(dir).map_err(io_err(dir))?;
+    }
     run(Command::new("agb-gbafix")
         .arg(format!("platforms/gba/target/{GBA_TARGET}/release/islet-gba"))
         .arg("-o")
-        .arg(&rom))?;
+        .arg(rom))?;
     println!("wrote {}", rom.display());
-    Ok(rom)
+    fs::canonicalize(rom).map_err(io_err(rom))
 }
 
-fn gba_run() -> Result {
-    let rom = gba()?;
+/// An mGBA command that prints `agb::println!` output to stdout.
+fn mgba_command() -> Result<Command> {
     // Prefer an explicit choice, then a native mGBA, then the Flatpak.
     let mut cmd = if let Ok(m) = env::var("MGBA") {
         Command::new(m)
@@ -234,10 +247,58 @@ fn gba_run() -> Result {
              or your distro's mgba-qt) or set MGBA=/path/to/emulator"
             .into());
     };
-    let rom = fs::canonicalize(&rom).map_err(io_err(&rom))?;
-    // Print `agb::println!` output to the terminal.
     cmd.args(["-C", "logToStdout=1", "-C", "logLevel.gba.debug=127"]);
-    run(cmd.arg(rom))
+    Ok(cmd)
+}
+
+fn gba_run() -> Result {
+    let rom = gba()?;
+    run(mgba_command()?.arg(rom))
+}
+
+/// Runs the golden replay on the GBA (in mGBA) and checks the state hash
+/// matches the one the desktop tests recorded: proves the ARM build
+/// simulates bit-for-bit like x86.
+fn gba_replay() -> Result {
+    use std::io::{BufRead, BufReader};
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    let replay = "crates/game-core/tests/replays/m1_walk.replay";
+    let text = fs::read_to_string(replay).map_err(io_err(replay))?;
+    let expected = text
+        .lines()
+        .find_map(|l| l.strip_prefix("#! hash "))
+        .map(|h| h.trim().to_owned())
+        .ok_or_else(|| format!("{replay} has no `#! hash` line"))?;
+
+    let rom = build_rom(&["replay-check"], Path::new("target/gba-replay-check.gba"))?;
+    step("running replay in mGBA (window opens briefly)")?;
+    let mut cmd = mgba_command()?;
+    cmd.arg(&rom).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null());
+    let mut child = cmd.spawn().map_err(|e| format!("could not start mGBA: {e}"))?;
+    let stdout = child.stdout.take().ok_or("no stdout from mGBA")?;
+
+    // Read the log on a thread so we can give up after a timeout.
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stdout).lines().map_while(std::result::Result::ok) {
+            if line.contains("replay-check:") && tx.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let line = rx.recv_timeout(Duration::from_secs(30));
+    let _ = child.kill();
+    let _ = child.wait();
+    let line = line.map_err(|_| "mGBA printed no replay-check line within 30 s".to_owned())?;
+    println!("{}", line.trim());
+    if line.contains(&format!("state hash {expected}")) {
+        println!("GBA hash matches the golden hash {expected}");
+        Ok(())
+    } else {
+        Err(format!("GBA hash differs from the golden hash {expected}"))
+    }
 }
 
 fn dist() -> Result {

@@ -25,6 +25,37 @@ things actually work as they get built.
 - Desktop runs the simulation on a 60 Hz fixed-timestep accumulator (at most 4
   ticks per displayed frame). The GBA ticks once per vblank.
 
+## Controls (desktop)
+
+| GBA button | Keyboard |
+|---|---|
+| D-pad | Arrow keys / WASD |
+| A | Z (or Space) |
+| B | X |
+| Start | Enter |
+| Select | Shift |
+| L / R | Q / E |
+
+Desktop extras: F1 toggles the hitbox overlay; Esc quits.
+
+## Movement (M1)
+
+See DECISIONS D-011 for the numbers. The rules:
+1. Read the D-pad, cancel opposite directions.
+2. Move X, then Y, one pixel step at a time; stop at the first solid pixel.
+3. If pushing in only one direction and blocked, look up to 6 px sideways for
+   an opening and slide towards it (corner nudge).
+
+## Testing with replays
+
+- `cargo test -p game-core`: unit tests plus golden replays plus random-input
+  "never inside a wall" checks.
+- `REPLAY_TRACE=1 cargo test -p game-core --test replay -- --nocapture`:
+  prints the player position after each line of each replay.
+- `ISLET_RECORD=my.replay cargo xtask run`: play, quit, and you have a
+  replay file (with its hash) to drop into `crates/game-core/tests/replays/`.
+- `cargo xtask gba-replay`: same replay on the GBA, same hash expected.
+
 ## Tiled workflow
 
 To be written in M3 (layers: ground, detail, collision, entities).

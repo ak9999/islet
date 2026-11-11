@@ -1,8 +1,8 @@
 //! Game Boy Advance frontend (agb).
 //!
-//! M0: proves the shared `game-core` crate links and runs on the GBA by
-//! ticking a `Game` once per frame and filling the screen with a colour that
-//! comes from core.
+//! M1: reads the GBA buttons and ticks the shared `Game` once per frame. The
+//! screen is still just the backdrop colour; drawing the `FrameView` with
+//! backgrounds and sprites is milestone M4.
 
 // No standard library and no normal `main`: agb provides the startup code.
 #![no_std]
@@ -16,12 +16,50 @@
 extern crate alloc;
 
 use agb::display::Rgb15;
-use game_core::{Game, test_pattern};
+use agb::input::{Button, ButtonController};
+use game_core::{Buttons, Game};
 
 /// Convert core's colour type to agb's. Both use the GBA's 15-bit layout, so
 /// this is a plain copy of the bits.
 const fn to_agb(c: game_core::Rgb15) -> Rgb15 {
     Rgb15(c.0)
+}
+
+/// agb's `Button` values use the same bits as `game_core::Buttons`.
+fn read_buttons(input: &ButtonController) -> Buttons {
+    const ALL: [Button; 10] = [
+        Button::A,
+        Button::B,
+        Button::Select,
+        Button::Start,
+        Button::Right,
+        Button::Left,
+        Button::Up,
+        Button::Down,
+        Button::R,
+        Button::L,
+    ];
+    let mut bits = 0u16;
+    for b in ALL {
+        if input.is_pressed(b) {
+            bits |= b as u16;
+        }
+    }
+    Buttons(bits)
+}
+
+/// With `--features replay-check`: play the golden M1 replay at boot and log
+/// the hash, to prove the GBA simulates exactly like desktop and the tests.
+#[cfg(feature = "replay-check")]
+fn replay_check() {
+    let text = include_str!("../../../crates/game-core/tests/replays/m1_walk.replay");
+    let mut game = Game::new(0);
+    match game_core::replay::play(&mut game, text) {
+        Ok(ticks) => {
+            agb::println!("replay-check: {} ticks, state hash 0x{:08x}", ticks, game.state_hash())
+        }
+        Err(e) => agb::println!("replay-check: {}", e),
+    }
 }
 
 #[agb::entry]
@@ -32,16 +70,20 @@ fn main(mut gba: agb::Gba) -> ! {
         "islet: game-core linked, data format v{}",
         game_data::generated::DATA_FORMAT_VERSION
     );
+    #[cfg(feature = "replay-check")]
+    replay_check();
 
     let mut gfx = gba.graphics.get();
 
     // With no backgrounds enabled the GBA shows the "backdrop" colour, which
     // is background palette 0, colour 0.
-    gfx.set_background_palette_colour(0, 0, to_agb(test_pattern::BACKDROP));
+    gfx.set_background_palette_colour(0, 0, to_agb(game_core::color::BACKDROP));
 
+    let mut input = ButtonController::new();
     let mut game = Game::new(0x1515_7e7e);
     loop {
-        game.tick();
+        input.update();
+        game.tick(read_buttons(&input));
         // `commit` waits for vertical blank, so this loop runs at ~59.73 Hz.
         gfx.frame().commit();
     }
