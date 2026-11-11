@@ -1,0 +1,4 @@
+# Shared by the root workspace and platforms/gba (rustfmt searches parent dirs).
+edition = "2024"
+max_width = 100
+use_small_heuristics = "Max"

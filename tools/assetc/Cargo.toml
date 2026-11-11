@@ -1,0 +1,12 @@
+[package]
+name = "assetc"
+description = "Asset pipeline: converts art/maps/audio into per-platform data"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

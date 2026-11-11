@@ -1,0 +1,7 @@
+# The GBA build needs nightly Rust (for `build-std`, which compiles `core`
+# and `alloc` for the GBA's ARM7TDMI CPU). Pinned to a dated nightly so builds
+# are reproducible; bump deliberately (see docs/DECISIONS.md).
+[toolchain]
+channel = "nightly-2026-09-15"
+components = ["rust-src", "clippy", "rustfmt"]
+profile = "minimal"

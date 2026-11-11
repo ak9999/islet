@@ -1,0 +1,48 @@
+# Root Cargo workspace.
+#
+# A *workspace* groups several crates (Rust packages) so they share one
+# `Cargo.lock` (exact dependency versions) and one `target/` build directory.
+#
+# `platforms/gba` is deliberately NOT a member: it needs the nightly compiler
+# and a custom target, so it is its own workspace (see platforms/gba/Cargo.toml).
+[workspace]
+resolver = "3"
+members = [
+    "crates/game-core",
+    "crates/game-data",
+    "platforms/desktop",
+    "tools/assetc",
+    "xtask",
+]
+exclude = ["platforms/gba"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# Versions shared by several crates are declared once here and referenced with
+# `dep.workspace = true` in member crates.
+[workspace.dependencies]
+game-core = { path = "crates/game-core" }
+game-data = { path = "crates/game-data" }
+# Audio is disabled until M8 (see docs/DECISIONS.md, D-004).
+macroquad = { version = "=0.4.16", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+# Applied to every member; individual crates add stricter lints on top.
+dbg_macro = "warn"
+
+# Fast-ish debug builds for the game: optimise dependencies (macroquad) even in
+# dev profile so the desktop build isn't sluggish while iterating.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

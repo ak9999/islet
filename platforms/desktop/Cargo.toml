@@ -1,0 +1,19 @@
+[package]
+name = "islet-desktop"
+description = "Desktop (Linux/Windows/macOS) and web (WASM) frontend using macroquad"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "islet"
+path = "src/main.rs"
+
+[dependencies]
+game-core.workspace = true
+game-data.workspace = true
+macroquad.workspace = true
+
+[lints]
+workspace = true

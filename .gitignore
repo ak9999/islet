@@ -1,0 +1,6 @@
+/target
+/platforms/gba/target
+/dist
+# Third-party asset packs are large; they are downloaded per assets/vendor/README.md.
+/assets/vendor/*
+!/assets/vendor/README.md

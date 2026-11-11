@@ -1,0 +1,69 @@
+# Milestone 0 report: skeleton and toolchains
+
+**Status: M0 is complete.** The project builds for Linux, the browser, Windows and the Game Boy Advance. Each build shows the same test screen, drawn from the shared `no_std` game core. `cargo xtask check` passes. macOS builds are set up in CI but have not run yet (see "What's left").
+
+## Every target running
+
+| Target | How it was checked | Result |
+|---|---|---|
+| Linux desktop | `cargo xtask run`; automated screenshot | Test pattern at ×4 (960×640), right way up |
+| Browser (WASM) | `cargo xtask web`; headless Chrome screenshot | Same pattern, centred with black bars in a larger window |
+| Windows | `cargo xtask windows --run`: cross-compiled, then run under Wine | Same pattern as native; screenshot saved |
+| GBA | `cargo xtask gba-run` in mGBA | ROM boots and logs `islet: game-core linked, data format v0`; you confirmed the dark-blue screen |
+| no_std rules | `cargo xtask check` | Passes. I added a float, then a `std` import, to `game-core` and confirmed each one breaks the build |
+| macOS | CI job written | **Not run yet**: the repo has no GitHub remote |
+
+The test screen (HUD strip, eight colour bars, corner markers) is defined once, in `game-core`, and the frontends only draw it. This is the PLAN's main rule ("frontends only draw what core tells them"), working from day one.
+
+## What was built
+
+- **`crates/game-core`**: the shared game logic, `#![no_std]`, so it runs on the GBA. Its guardrails:
+  - floats are a compile error;
+  - `unwrap`, `expect` and `panic` are compile errors;
+  - `unsafe` is forbidden;
+  - a compile-time check keeps `Game` under 24 KB;
+  - another compile-time check confirms that HUD plus one room equals 240×160.
+
+  For M0 it holds only the screen constants, a GBA-format colour type (`Rgb15`), the test pattern and a minimal `Game` with `tick()`. It has 5 unit tests.
+- **`crates/game-data`**: placeholder for the generated maps and tables (M2).
+- **`platforms/desktop`**: one macroquad frontend for Linux, Windows, macOS and web. It draws a 240×160 image, scales it by a whole number with letterboxing, and runs the game at a fixed 60 ticks per second.
+- **`platforms/gba`**: built from the official agb template, as a separate workspace on nightly Rust.
+- **`tools/assetc`**: stub until M2.
+- **`xtask`**: the build commands from PLAN §7: `check`, `assets`, `run`, `web`, `windows`, `gba`, `gba-run`, `dist`. Run `cargo xtask help` for the list.
+- **CI** (`.github/workflows/ci.yml`): runs the full check on Linux, plus release builds on Windows and macOS. The macOS build is a universal binary for both Intel and Apple Silicon.
+- **Docs**: `docs/PROGRESS.md`, `docs/DECISIONS.md` (9 entries), `docs/DESIGN.md`, `docs/CREDITS.md`, and a `README.md` quick start.
+
+The `.rs` files have comments that explain Rust concepts as they come up (`no_std`, workspaces, lints, `async` main loops), since you're learning Rust.
+
+## Problems hit and how they were solved
+
+1. **The newest nightly can't build agb 0.25.0** (the latest agb release). Recent nightly compilers changed two things that agb depends on. agb has fixed both on its main branch but hasn't released the fixes. The fix was to pin the GBA build to `nightly-2026-09-15`, which works. Upgrade the nightly and agb together when agb 0.26 is released (DECISIONS D-001).
+2. **The desktop image was upside down.** In macroquad 0.4, the helper that sets up the drawing camera produces a y-up view, which flipped the off-screen image. My first "fix" flipped the screenshot instead of the camera. That was wrong, and the browser test caught it. The real fix is a y-down camera; native, browser and Windows screenshots all confirm it (D-008).
+3. **No sudo.** Everything was installed without root:
+   - Windows builds use **zig** as the cross-linker instead of MinGW.
+   - **mGBA** and **Wine** come from Flathub as user installs.
+   - Desktop audio is switched off until M8. It needs the ALSA dev package to link, and nothing plays sound yet (D-004).
+
+## Changes to your machine and files
+
+**Moved:** your `ninja_adventure_asset_pack/` folder is now at `assets/vendor/ninja_adventure/`, where PLAN §4 puts it. It is unchanged. Git ignores it because it is 110 MB; `assets/vendor/README.md` says where to download it again.
+
+**Installed (all user-level, no root):**
+- Rust toolchains and targets:
+  - `1.99.1` (pinned stable), with the wasm, Windows and thumbv6m targets;
+  - `nightly-2026-09-15`, used by the GBA build.
+- Two extra nightlies I installed while testing, now unused: `nightly` and `nightly-2026-11-11`. You can remove them with `rustup toolchain uninstall nightly nightly-2026-11-11`.
+- `cargo install`: `agb-gbafix`, `cargo-zigbuild`.
+- zig 0.17.1 in `~/.local/opt/`, linked from `~/.local/bin/zig`. The download was checked against its published checksum.
+- Flatpaks (`--user`): `io.mgba.mGBA` and `org.winehq.Wine//stable-26.08`.
+
+**Git:** I initialised a repository on branch `main` and made one local M0 commit. Nothing was pushed.
+
+## What's left
+
+- **macOS has never been built.** That needs a Mac or CI, and CI needs a GitHub remote. Creating the remote is your call (PLAN §0 says to ask before anything involving accounts). After you push, the CI workflow builds macOS automatically.
+- **CI has never run.** It is written but can't run until the repo has a remote.
+
+## Next: Milestone 1
+
+Fixed-point maths (`Fx`), button input (`Buttons`), `FrameView`, and a player box that moves in 8 directions and slides along the walls of a hard-coded 15×9 room. M1 also adds the first replay test with a golden hash. Desktop gets keyboard controls; the GBA already compiles the same core.

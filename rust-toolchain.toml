@@ -1,0 +1,12 @@
+# Pins the compiler for the root workspace. `rustup` reads this file and
+# installs/uses exactly this toolchain whenever you run cargo in this directory.
+# platforms/gba has its own rust-toolchain.toml that selects nightly instead.
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]
+targets = [
+    "wasm32-unknown-unknown", # browser build (macroquad)
+    "x86_64-pc-windows-gnu",  # Windows cross-compile from Linux
+    "thumbv6m-none-eabi",     # no_std check for game-core/game-data
+]
+profile = "minimal"

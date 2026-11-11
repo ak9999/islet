@@ -1,0 +1,28 @@
+# GBA frontend. This is its own Cargo workspace (note the empty [workspace]
+# table) because it builds with nightly Rust for the `thumbv4t-none-eabi`
+# target. It shares gameplay code with desktop via path dependencies.
+[package]
+name = "islet-gba"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+agb = "=0.25.0"
+game-core = { path = "../../crates/game-core" }
+game-data = { path = "../../crates/game-data" }
+
+[profile.dev]
+opt-level = 3
+debug = true
+
+[profile.dev.build-override]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+debug = true
