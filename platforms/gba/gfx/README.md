@@ -7,9 +7,10 @@ Generated from `assets/` and already checked against the GBA limits (15 colours 
 - `sprites/<name>.png`: each sprite sheet; frames are numbered row by row.
 
 ```text
-metatiles: 13 used of 16 ids
-background palettes: 2 of 16
+metatiles: 50 used of 64 ids
+background palettes: 4 of 16
 sprites: 1 (8 animations)
 sprite palettes: 1 of 16
-desktop atlas: 256×64
+maps: 3 (18 rooms)
+desktop atlas: 256×128
 ```

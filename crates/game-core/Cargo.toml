@@ -13,3 +13,4 @@ game-data.workspace = true
 
 [lints]
 workspace = true
+

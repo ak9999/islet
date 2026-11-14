@@ -133,3 +133,35 @@
 
 **Manual play-test notes**
 - Waiting for the human's play-test of M1 movement feel and M2 art.
+
+## M3 — Rooms, maps and transitions (2026-11-14)
+
+**Done**
+- assetc compiles Tiled maps (ground/detail/collision/entities layers; spawn
+  and warp objects) into `game_data::maps`. It also generates the Tiled tilesets
+  (`assets/maps/tilesets/*.tsj`, with tile names) and an editor-only collision
+  tileset. Map errors are reported with the cell or object position.
+- New art: dirt paths, a 4×3 house with a door, and an interior tileset (wooden
+  floor, walls).
+- Maps: `OVERWORLD` (4×4 rooms, village with a house, a road, forests,
+  meadows, rocks), `HOUSE` (interior), `TESTROOM` (the M1 room, for the
+  movement replay). Drafts are in `assets/maps/drafts/`; `tools/mapdraft.py`
+  converts them.
+- Core: rooms have per-cell flags; collision across room edges; scrolling
+  room transitions as in Link's Awakening; warps with fade out and fade in; new
+  games start at the manifest's start spawn; `#! start MAP SPAWN` in replays.
+- Desktop: two background layers during scrolls, the fade overlay, and the
+  `ISLET_SCREENSHOT_TICK` / `ISLET_FAST` hooks.
+
+**Verified**
+- Acceptance: `tests/tour.rs` walks through all 16 overworld rooms, into the house
+  and back out (4,346 ticks), using a path-finding autopilot. It's recorded as
+  the golden replay `m3_tour.replay`.
+- The M1 movement replay, now running on the Tiled-built `TESTROOM`, gives the
+  same positions as before.
+- Screenshots of the tour replay on desktop: a horizontal scroll, a vertical
+  scroll, the fade at the house door, and the house interior.
+
+**Deferred / open**
+- Tiled isn't installed (no new installs). The maps are Tiled-format and
+  will open once the human installs Tiled.

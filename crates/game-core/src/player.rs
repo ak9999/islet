@@ -5,7 +5,7 @@
 
 use crate::fx::Fx;
 use crate::input::Input;
-use crate::world::Room;
+use crate::world::Collide;
 use game_data::sprites::{ANIMS, anim};
 
 /// Walking speed in pixels per tick (1/60 s). 1.25 px/tick = 75 px/s,
@@ -59,6 +59,16 @@ pub enum Dir {
 }
 
 impl Dir {
+    /// From the map format's number (0 down, 1 up, 2 left, 3 right).
+    pub const fn from_u8(v: u8) -> Dir {
+        match v {
+            1 => Dir::Up,
+            2 => Dir::Left,
+            3 => Dir::Right,
+            _ => Dir::Down,
+        }
+    }
+
     /// Unit vector (x, y), y grows downwards.
     pub const fn vector(self) -> (i32, i32) {
         match self {
@@ -139,6 +149,25 @@ impl Player {
         }
     }
 
+    /// A player standing at (x, y) and facing `facing`.
+    pub fn new_facing(x: i32, y: i32, facing: Dir) -> Player {
+        let mut p = Player::new(x, y);
+        p.facing = facing;
+        p.anim = AnimState::new(IDLE_ANIMS[facing as usize]);
+        p
+    }
+
+    /// Teleport (used by room transitions).
+    pub fn teleport(&mut self, x: Fx, y: Fx) {
+        self.x = x;
+        self.y = y;
+    }
+
+    /// Keep the walk animation running without moving (room transitions).
+    pub fn animate_walk(&mut self) {
+        self.play_walk();
+    }
+
     /// Current animation state (for drawing and state hashing).
     pub const fn anim(&self) -> AnimState {
         self.anim
@@ -150,7 +179,7 @@ impl Player {
     }
 
     /// Advance one tick.
-    pub fn update(&mut self, input: &Input, room: &Room) {
+    pub fn update<C: Collide>(&mut self, input: &Input, room: &C) {
         let (dx, dy) = input.held.dpad();
         self.update_facing(input);
 
@@ -210,7 +239,7 @@ impl Player {
         }
     }
 
-    fn hits_at(&self, room: &Room, px: i32, py: i32) -> bool {
+    fn hits_at<C: Collide>(&self, room: &C, px: i32, py: i32) -> bool {
         room.rect_hits_solid(px + HITBOX.x, py + HITBOX.y, HITBOX.w, HITBOX.h)
     }
 
@@ -229,7 +258,7 @@ impl Player {
     }
 
     /// Would the hitbox collide if the `axis` coordinate were pixel `p`?
-    fn hits_axis(&self, room: &Room, axis: Axis, p: i32) -> bool {
+    fn hits_axis<C: Collide>(&self, room: &C, axis: Axis, p: i32) -> bool {
         match axis {
             Axis::X => self.hits_at(room, p, self.y.floor()),
             Axis::Y => self.hits_at(room, self.x.floor(), p),
@@ -239,7 +268,7 @@ impl Player {
     /// Move along one axis by `speed` in direction `sign` (±1), stepping one
     /// whole pixel at a time so we can never tunnel through a wall. Returns
     /// true if a wall stopped the movement.
-    fn move_axis(&mut self, room: &Room, axis: Axis, sign: i32, speed: Fx) -> bool {
+    fn move_axis<C: Collide>(&mut self, room: &C, axis: Axis, sign: i32, speed: Fx) -> bool {
         let start = self.pos(axis);
         let target = if sign > 0 { start + speed } else { start - speed };
         let mut p = start.floor();
@@ -270,7 +299,7 @@ impl Player {
     /// shifting sideways by up to `NUDGE_MAX` px would let them through, slide
     /// sideways towards that opening. The closer opening wins; on a tie the
     /// negative side (left/up) wins, so behaviour is deterministic.
-    fn nudge(&mut self, room: &Room, axis: Axis, sign: i32) {
+    fn nudge<C: Collide>(&mut self, room: &C, axis: Axis, sign: i32) {
         let side = match axis {
             Axis::X => Axis::Y,
             Axis::Y => Axis::X,
@@ -299,13 +328,13 @@ impl Player {
 mod tests {
     use super::*;
     use crate::input::Buttons;
-    use crate::world::TEST_ROOM;
+    use crate::world::test_room;
 
     fn run(p: &mut Player, b: Buttons, ticks: u32) {
         let mut input = Input::default();
         for _ in 0..ticks {
             input.update(b);
-            p.update(&input, &TEST_ROOM);
+            p.update(&input, &test_room());
         }
     }
 
@@ -372,12 +401,12 @@ mod tests {
         let mut p = Player::new(112, 64);
         let mut input = Input::default();
         input.update(Buttons::RIGHT);
-        p.update(&input, &TEST_ROOM);
+        p.update(&input, &test_room());
         input.update(Buttons::RIGHT | Buttons::UP);
-        p.update(&input, &TEST_ROOM);
+        p.update(&input, &test_room());
         assert_eq!(p.facing, Dir::Right);
         input.update(Buttons::UP);
-        p.update(&input, &TEST_ROOM);
+        p.update(&input, &test_room());
         assert_eq!(p.facing, Dir::Up);
     }
 
@@ -390,13 +419,13 @@ mod tests {
         let mut input = Input::default();
         for _ in 0..(walk.ticks as usize * walk.frames.len() * 2) {
             input.update(Buttons::RIGHT);
-            p.update(&input, &TEST_ROOM);
+            p.update(&input, &test_room());
             assert_eq!(p.anim().id, anim::PLAYER_WALK_RIGHT);
             seen[usize::from(p.anim().frame())] = true;
         }
         assert!(walk.frames.iter().all(|&f| seen[usize::from(f)]), "every walk frame shown");
         input.update(Buttons::NONE);
-        p.update(&input, &TEST_ROOM);
+        p.update(&input, &test_room());
         assert_eq!(p.anim().id, anim::PLAYER_IDLE_RIGHT);
     }
 
@@ -408,7 +437,7 @@ mod tests {
         let mut input = Input::default();
         input.update(Buttons::RIGHT);
         input.update(Buttons::UP);
-        p.update(&input, &TEST_ROOM);
+        p.update(&input, &test_room());
         assert_eq!(p.anim().id, anim::PLAYER_WALK_UP);
         assert!(p.anim().step == step || p.anim().step == (step + 1) % 4);
     }

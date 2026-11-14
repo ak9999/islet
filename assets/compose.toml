@@ -7,11 +7,14 @@
 floor = "vendor/ninja_adventure/Backgrounds/Tilesets/TilesetFloor.png"
 nature = "vendor/ninja_adventure/Backgrounds/Tilesets/TilesetNature.png"
 boy = "vendor/ninja_adventure/Actor/Character/Boy/SpriteSheet.png"
+house = "vendor/ninja_adventure/Backgrounds/Tilesets/TilesetHouse.png"
+ifloor = "vendor/ninja_adventure/Backgrounds/Tilesets/Interior/TilesetInteriorFloor.png"
+iwall = "vendor/ninja_adventure/Backgrounds/Tilesets/Interior/TilesetWallSimple.png"
 
 # ------------------------------------------------------------------ overworld
 [[image]]
 out = "src/tilesets/overworld.png"
-grid = [8, 2]
+grid = [8, 6]
 
 [[image.cell]]
 pos = [0, 0]
@@ -78,7 +81,197 @@ pos = [7, 1]
 note = "TREE_BR"
 layers = ["floor 0 12", "nature 17 1"]
 
+[[image.cell]]
+pos = [0, 2]
+note = "DIRT_TL"
+layers = ["floor 0 7"]
+
+[[image.cell]]
+pos = [1, 2]
+note = "DIRT_T"
+layers = ["floor 1 7"]
+
+[[image.cell]]
+pos = [2, 2]
+note = "DIRT_TR"
+layers = ["floor 2 7"]
+
+[[image.cell]]
+pos = [3, 2]
+note = "PATH_V_TOP"
+layers = ["floor 3 7"]
+
+[[image.cell]]
+pos = [4, 2]
+note = "HOUSE_0_0"
+layers = ["floor 0 12", "house 0 0"]
+
+[[image.cell]]
+pos = [5, 2]
+note = "HOUSE_1_0"
+layers = ["floor 0 12", "house 1 0"]
+
+[[image.cell]]
+pos = [6, 2]
+note = "HOUSE_2_0"
+layers = ["floor 0 12", "house 2 0"]
+
+[[image.cell]]
+pos = [7, 2]
+note = "HOUSE_3_0"
+layers = ["floor 0 12", "house 3 0"]
+
+[[image.cell]]
+pos = [0, 3]
+note = "DIRT_L"
+layers = ["floor 0 8"]
+
+[[image.cell]]
+pos = [1, 3]
+note = "DIRT"
+layers = ["floor 1 8"]
+
+[[image.cell]]
+pos = [2, 3]
+note = "DIRT_R"
+layers = ["floor 2 8"]
+
+[[image.cell]]
+pos = [3, 3]
+note = "PATH_V"
+layers = ["floor 3 8"]
+
+[[image.cell]]
+pos = [4, 3]
+note = "HOUSE_0_1"
+layers = ["floor 0 12", "house 0 1"]
+
+[[image.cell]]
+pos = [5, 3]
+note = "HOUSE_1_1"
+layers = ["floor 0 12", "house 1 1"]
+
+[[image.cell]]
+pos = [6, 3]
+note = "HOUSE_2_1"
+layers = ["floor 0 12", "house 2 1"]
+
+[[image.cell]]
+pos = [7, 3]
+note = "HOUSE_3_1"
+layers = ["floor 0 12", "house 3 1"]
+
+[[image.cell]]
+pos = [0, 4]
+note = "DIRT_BL"
+layers = ["floor 0 9"]
+
+[[image.cell]]
+pos = [1, 4]
+note = "DIRT_B"
+layers = ["floor 1 9"]
+
+[[image.cell]]
+pos = [2, 4]
+note = "DIRT_BR"
+layers = ["floor 2 9"]
+
+[[image.cell]]
+pos = [3, 4]
+note = "PATH_V_BOTTOM"
+layers = ["floor 3 9"]
+
+[[image.cell]]
+pos = [4, 4]
+note = "HOUSE_0_2"
+layers = ["floor 0 12", "house 0 2"]
+
+[[image.cell]]
+pos = [5, 4]
+note = "HOUSE_DOOR"
+layers = ["floor 0 12", "house 1 2"]
+
+[[image.cell]]
+pos = [6, 4]
+note = "HOUSE_2_2"
+layers = ["floor 0 12", "house 2 2"]
+
+[[image.cell]]
+pos = [7, 4]
+note = "HOUSE_3_2"
+layers = ["floor 0 12", "house 3 2"]
+
+[[image.cell]]
+pos = [0, 5]
+note = "PATH_H_LEFT"
+layers = ["floor 0 10"]
+
+[[image.cell]]
+pos = [1, 5]
+note = "PATH_H"
+layers = ["floor 1 10"]
+
+[[image.cell]]
+pos = [2, 5]
+note = "PATH_H_RIGHT"
+layers = ["floor 2 10"]
+
+[[image.cell]]
+pos = [3, 5]
+note = "DIRT_SPOT"
+layers = ["floor 3 10"]
+
 # ---------------------------------------------------------------------- hero
 [[image]]
 out = "src/sprites/player.png"
 copy = ["boy", 0, 0, 64, 112]
+
+# ------------------------------------------------------------------ interior
+[[image]]
+out = "src/tilesets/interior.png"
+grid = [8, 2]
+
+[[image.cell]]
+pos = [0, 0]
+note = "FLOOR_WOOD"
+layers = ["ifloor 1 1"]
+
+[[image.cell]]
+pos = [1, 0]
+note = "WALL_TL"
+layers = ["ifloor 1 1", "iwall 5 0"]
+
+[[image.cell]]
+pos = [2, 0]
+note = "WALL_T"
+layers = ["ifloor 1 1", "iwall 8 0"]
+
+[[image.cell]]
+pos = [3, 0]
+note = "WALL_TR"
+layers = ["ifloor 1 1", "iwall 9 0"]
+
+[[image.cell]]
+pos = [4, 0]
+note = "WALL_L"
+layers = ["ifloor 1 1", "iwall 5 1"]
+
+[[image.cell]]
+pos = [5, 0]
+note = "WALL_R"
+layers = ["ifloor 1 1", "iwall 9 1"]
+
+[[image.cell]]
+pos = [6, 0]
+note = "WALL_BL"
+layers = ["ifloor 1 1", "iwall 5 4"]
+
+[[image.cell]]
+pos = [7, 0]
+note = "WALL_B"
+layers = ["ifloor 1 1", "iwall 8 4"]
+
+[[image.cell]]
+pos = [0, 1]
+note = "WALL_BR"
+layers = ["ifloor 1 1", "iwall 9 4"]

@@ -5,6 +5,10 @@
 # Ids are assigned in file order: renaming is free, but reordering or
 # inserting changes ids (and the replay hashes), so add new entries at the end.
 
+# Where a new game begins: [map, spawn]. (Top-level keys must come before
+# the first [[table]] in TOML.)
+start = ["OVERWORLD", "START"]
+
 # ---------------------------------------------------------------- tilesets
 # 16×16 metatiles, numbered row by row. `_` marks an unused cell.
 
@@ -30,6 +34,53 @@ tiles = [
     { name = "_" },
     { name = "TREE_BL", solid = true },
     { name = "TREE_BR", solid = true },
+    # row 2
+    { name = "DIRT_TL" },
+    { name = "DIRT_T" },
+    { name = "DIRT_TR" },
+    { name = "PATH_V_TOP" },
+    { name = "HOUSE_0_0", solid = true },
+    { name = "HOUSE_1_0", solid = true },
+    { name = "HOUSE_2_0", solid = true },
+    { name = "HOUSE_3_0", solid = true },
+    # row 3
+    { name = "DIRT_L" },
+    { name = "DIRT" },
+    { name = "DIRT_R" },
+    { name = "PATH_V" },
+    { name = "HOUSE_0_1", solid = true },
+    { name = "HOUSE_1_1", solid = true },
+    { name = "HOUSE_2_1", solid = true },
+    { name = "HOUSE_3_1", solid = true },
+    # row 4
+    { name = "DIRT_BL" },
+    { name = "DIRT_B" },
+    { name = "DIRT_BR" },
+    { name = "PATH_V_BOTTOM" },
+    { name = "HOUSE_0_2", solid = true },
+    { name = "HOUSE_DOOR" },
+    { name = "HOUSE_2_2", solid = true },
+    { name = "HOUSE_3_2", solid = true },
+    # row 5
+    { name = "PATH_H_LEFT" },
+    { name = "PATH_H" },
+    { name = "PATH_H_RIGHT" },
+    { name = "DIRT_SPOT" },
+]
+
+[[tileset]]
+name = "interior"
+image = "src/tilesets/interior.png"
+tiles = [
+    { name = "FLOOR_WOOD" },
+    { name = "WALL_TL", solid = true },
+    { name = "WALL_T", solid = true },
+    { name = "WALL_TR", solid = true },
+    { name = "WALL_L", solid = true },
+    { name = "WALL_R", solid = true },
+    { name = "WALL_BL", solid = true },
+    { name = "WALL_B", solid = true },
+    { name = "WALL_BR", solid = true },
 ]
 
 # ----------------------------------------------------------------- sprites
@@ -50,3 +101,19 @@ anim = [
     { name = "WALK_LEFT", frames = [2, 6, 10, 14], ticks = 8 },
     { name = "WALK_RIGHT", frames = [3, 7, 11, 15], ticks = 8 },
 ]
+
+# -------------------------------------------------------------------- maps
+# Tiled maps (assets/maps/*.tmj). Ids are assigned in this order.
+
+
+[[map]]
+name = "OVERWORLD"
+file = "maps/overworld.tmj"
+
+[[map]]
+name = "HOUSE"
+file = "maps/house.tmj"
+
+[[map]]
+name = "TESTROOM"
+file = "maps/testroom.tmj"

@@ -6,6 +6,7 @@ pub mod gba;
 pub mod generate;
 pub mod image;
 pub mod manifest;
+pub mod maps;
 
 use std::path::{Path, PathBuf};
 
@@ -18,6 +19,11 @@ pub struct DirSource {
 impl generate::ImageSource for DirSource {
     fn load(&self, rel: &str) -> Result<image::Image, String> {
         image::Image::load(&self.assets.join(rel))
+    }
+
+    fn load_text(&self, rel: &str) -> Result<String, String> {
+        let path = self.assets.join(rel);
+        std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
     }
 }
 

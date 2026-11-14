@@ -175,3 +175,36 @@ idle and walk animations for each of the four facings. Walking starts on step 1,
 foot is already forward and movement feels immediate. Turning while walking keeps
 the step, so the feet don't reset. The player character is the pack's "Boy"
 sheet (4 columns = down/up/left/right; rows 0-3 = walk cycle).
+
+## D-020 — Map format choices (M3)
+
+- One `.tmj` per map, covering all of its rooms (easier to edit than one file per
+  room); assetc splits it into 15×9 rooms.
+- The `detail` layer *replaces* the ground tile instead of drawing over it. Tiles
+  are pre-composited metatiles, so real layering would mean generating new
+  combined tiles at build time; not needed yet.
+- Collision per cell = the tile's `solid` flag, unless the `collision` layer
+  overrides it. Flags are baked into each room at build time
+  (`RoomData.flags`), so the core never looks up the tile table for maps.
+- Objects use a generic `Thing { kind, a, b }` slot in addition to spawns and
+  warps, so later milestones add kinds without changing the data layout.
+- Tiled isn't installed here (the human asked for no new installs). Maps are
+  drafted as ASCII and converted by `tools/mapdraft.py` (Python standard
+  library only), and the `.tsj`/`.tmj` files follow Tiled 1.10+'s JSON format
+  so they open in Tiled later. `serde_json` was added to assetc to read them.
+
+## D-021 — Room transitions (M3)
+
+The scroll speed is chosen so tick counts are powers of two: 240 px in 64 ticks,
+144 px in 32. The previous room is kept as a RAM copy during the scroll so any
+changes to it (M7) still show while it slides away. Warps fire only when the
+hitbox centre *enters* the rectangle, so a spawn placed next to or on a warp
+can't bounce the player back.
+
+## D-022 — Autopilot acceptance test (M3)
+
+`crates/game-core/tests/tour.rs` plays the M3 acceptance route ("all 16 rooms,
+into the house and back") with a path-finding autopilot instead of a hand
+written route, so map edits don't break it as long as everything stays
+reachable. `RECORD_TOUR=1` saves its inputs as `m3_tour.replay`, a golden
+replay you can also watch on desktop.

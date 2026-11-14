@@ -53,7 +53,13 @@ fn read_buttons(input: &ButtonController) -> Buttons {
 #[cfg(feature = "replay-check")]
 fn replay_check() {
     let text = include_str!("../../../crates/game-core/tests/replays/m1_walk.replay");
-    let mut game = Game::new(0);
+    let mut game = match game_core::replay::new_game(text, 0) {
+        Ok(g) => g,
+        Err(e) => {
+            agb::println!("replay-check: {}", e);
+            return;
+        }
+    };
     match game_core::replay::play(&mut game, text) {
         Ok(ticks) => {
             agb::println!("replay-check: {} ticks, state hash 0x{:08x}", ticks, game.state_hash())

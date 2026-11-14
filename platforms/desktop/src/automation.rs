@@ -7,6 +7,9 @@
 //!   `crates/game-core/tests/replays/` as a new golden test.
 //! - `ISLET_SCREENSHOT=file.png`: save the window and exit, after the replay
 //!   finishes (or after 10 frames without a replay).
+//! - `ISLET_SCREENSHOT_TICK=n`: take the screenshot when the game reaches
+//!   tick `n` instead.
+//! - `ISLET_FAST=1`: while replaying, run up to 64 ticks per displayed frame.
 //! - `ISLET_SEED=n`: fixed seed instead of the clock. Replays and recordings
 //!   use seed 0 unless this is set, to match the tests.
 
@@ -21,9 +24,13 @@ pub struct Automation {
     replay_used: u32,
     replay_done_reported: bool,
     has_replay: bool,
+    /// The replay file's text (for its `#! start` line).
+    replay_text: Option<String>,
     record_path: Option<String>,
     recording: Vec<(Buttons, u32)>,
     pub screenshot: Option<String>,
+    screenshot_tick: Option<u32>,
+    fast: bool,
     seed: Option<u32>,
 }
 
@@ -37,6 +44,8 @@ impl Automation {
                 record_path: var("ISLET_RECORD"),
                 screenshot: var("ISLET_SCREENSHOT"),
                 seed: var("ISLET_SEED").and_then(|s| s.parse().ok()),
+                screenshot_tick: var("ISLET_SCREENSHOT_TICK").and_then(|s| s.parse().ok()),
+                fast: var("ISLET_FAST").is_some(),
                 ..Default::default()
             };
             if let Some(path) = var("ISLET_REPLAY") {
@@ -50,6 +59,7 @@ impl Automation {
                     std::process::exit(1)
                 });
                 a.has_replay = true;
+                a.replay_text = Some(text);
                 println!("playing replay {path}");
             }
             a
@@ -60,9 +70,21 @@ impl Automation {
         }
     }
 
+    /// The game to run: at the replay's `#! start` location if replaying.
+    pub fn make_game(&self, clock_seed: u32) -> Game {
+        let seed = self.seed(clock_seed);
+        match &self.replay_text {
+            Some(text) => game_core::replay::new_game(text, seed).unwrap_or_else(|e| {
+                eprintln!("replay: {e}");
+                std::process::exit(1)
+            }),
+            None => Game::new(seed),
+        }
+    }
+
     /// Seed for `Game::new`: `ISLET_SEED`, else 0 when replaying/recording
     /// (so results match the tests), else `fallback` (the clock).
-    pub fn seed(&self, fallback: u32) -> u32 {
+    fn seed(&self, fallback: u32) -> u32 {
         match self.seed {
             Some(s) => s,
             None if self.has_replay || self.record_path.is_some() => 0,
@@ -119,9 +141,22 @@ impl Automation {
     }
 
     /// Should we take the screenshot and quit now?
-    pub fn screenshot_due(&self, frames_drawn: u32) -> bool {
+    pub fn screenshot_due(&self, frames_drawn: u32, ticks: u32) -> bool {
         self.screenshot.is_some()
-            && if self.has_replay { self.replay_finished() } else { frames_drawn >= 10 }
+            && match self.screenshot_tick {
+                Some(t) => ticks >= t,
+                None if self.has_replay => self.replay_finished(),
+                None => frames_drawn >= 10,
+            }
+    }
+
+    /// Ticks to run this frame instead of following real time, if any.
+    pub fn fast_ticks(&self, ticks: u32) -> Option<u32> {
+        if !(self.fast && self.has_replay && !self.replay_finished()) {
+            return None;
+        }
+        // Stop exactly at the screenshot tick.
+        Some(self.screenshot_tick.map_or(64, |t| t.saturating_sub(ticks).clamp(0, 64)))
     }
 
     /// Save the recording, if any. Call once on exit.

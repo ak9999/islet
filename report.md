@@ -94,3 +94,14 @@ Fixed-point maths (`Fx`), button input (`Buttons`), `FrameView`, and a player bo
   - CI now also fails if someone changes art without regenerating.
 - **Still the same game:** the movement replay produces exactly the same positions as in M1. The GBA still computes the identical result.
 - **Not yet:** the GBA screen is still blue (drawing there is M4), and the HUD hearts are placeholders (M6).
+
+---
+
+# Milestone 3 report: rooms, maps and transitions
+
+**Status: done.** There's now a 4×4-room overworld (village with a house, a road, forests, meadows and rocks) and a house you can enter.
+
+- **Play it:** `cargo xtask run`. Walk off any open edge and the screen scrolls to the next room, as in Link's Awakening. Walk into the house door: the screen fades, you're inside, and you can walk out again.
+- **Watch the acceptance run:** `ISLET_REPLAY=crates/game-core/tests/replays/m3_tour.replay cargo xtask run`. It visits all 16 rooms and goes in and out of the house. The route comes from an autopilot test that finds its own paths, so it keeps working when maps change.
+- **Maps are Tiled files** (`assets/maps/*.tmj`), with the layer and object conventions in `docs/DESIGN.md`. Tiled isn't installed (no new installs), so I drafted the maps as ASCII and converted them with `tools/mapdraft.py`. They'll open in Tiled whenever you install it.
+- **GBA:** still a blue screen. Drawing these maps there is the next milestone (M4); the GBA still computes identical movement.

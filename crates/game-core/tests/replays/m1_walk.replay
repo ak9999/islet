@@ -1,10 +1,11 @@
 # islet replay v1
 # M1 movement tour of the test room, scripted by hand. Starts at tile (7,4).
+#! start TESTROOM START
 #
 # `#! hash` is the expected Game::state_hash() after the last tick (seed 0).
 # Regenerate after an intentional gameplay change with:
 #   UPDATE_GOLDEN=1 cargo test -p game-core --test replay
-#! hash 0x09c07ca5
+#! hash 0x1a2a21ef
 30 -
 # into the left wall, then the top-left corner
 90 LEFT

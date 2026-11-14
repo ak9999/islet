@@ -79,6 +79,12 @@ impl Renderer {
         }
 
         draw_hud(view);
+
+        // Screen fade (warps): 0 = none, 16 = black.
+        if view.fade > 0 {
+            let a = f32::from(view.fade.min(16)) / 16.0;
+            draw_rectangle(0.0, 0.0, 240.0, 160.0, Color::new(0.0, 0.0, 0.0, a));
+        }
     }
 
     fn draw_sprite(&self, s: &SpriteCmd) {

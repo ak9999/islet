@@ -83,6 +83,48 @@ To add a tile:
 To add an animation, add an entry to the sprite's `anim` list; frames are
 sheet frame numbers counted row by row.
 
-## Tiled workflow
+## Maps and the Tiled workflow (M3)
 
-To be written in M3 (layers: ground, detail, collision, entities).
+Maps live in `assets/maps/*.tmj` (Tiled JSON) and are listed in
+`assets/manifest.toml` under `[[map]]`. A map is a grid of rooms; its size must be
+a whole number of 15×9-tile rooms (the overworld is 4×4 rooms = 60×36 tiles).
+`cargo xtask assets` compiles them into `game_data::maps`.
+
+Tilesets: `assets/maps/tilesets/*.tsj` are **generated** from the manifest, so
+don't edit them in Tiled. Every tile carries `name` and `solid` properties, so you
+can see in Tiled what each tile is.
+
+Layers (names matter; anything else is an error):
+
+| Layer | Kind | Purpose |
+|---|---|---|
+| `ground` | tile layer (required) | The metatile in every cell. Every cell must be filled. |
+| `detail` | tile layer | A non-empty cell **replaces** the ground tile. Paint decoration without erasing the ground. |
+| `collision` | tile layer, `collision` tileset | Red X = force solid, green = force walkable, overriding the tile's own flag. |
+| `entities` | object layer | Objects, see below. Use whole-pixel positions (snap to grid). |
+
+Objects (set the object's *Class*/type):
+
+| Type | Shape | Properties | Meaning |
+|---|---|---|---|
+| `spawn` | 16×16 rect at the tile | name (the object's Name), `facing` = down/up/left/right | Where the player can appear. The manifest's `start` names the new-game spawn. |
+| `warp` | rect inside one room | `map`, `spawn` (names) | Touching it (hitbox centre inside) fades out and moves the player to that map's spawn. It only triggers on entry, so arriving on a warp is safe. |
+
+Save maps with Tile Layer Format "CSV" (Tiled's default for JSON). Flipped or
+rotated tiles, embedded tilesets and infinite maps are rejected.
+
+Rough drafts: `python3 tools/mapdraft.py assets/maps/drafts/<name>.txt` turns
+an ASCII draft into a `.tmj` (format documented in the script). Once a map has
+been edited in Tiled, the `.tmj` is the source of truth.
+
+## Rooms and transitions (M3)
+
+- Collision near an edge looks into the neighbouring room's ROM data
+  (`world::Area`), so walls line up and you can only walk off an edge where the
+  neighbour is open. Map edges are solid.
+- When the hitbox leaves the room, the game scrolls to the neighbour, as in
+  Link's Awakening. Horizontal scrolls take 64 ticks and vertical ones 32
+  (powers of two, so the interpolation is a shift). The player glides to just
+  inside the new room.
+- Warps fade out over 16 ticks, load the target, then fade in over 16 ticks.
+  Input is ignored during scrolls and fades.

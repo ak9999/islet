@@ -31,10 +31,11 @@ pub use fx::Fx;
 pub use input::{Buttons, Input};
 pub use view::{BgLayer, FrameView, HudState, SpriteCmd, SpriteId};
 
-use player::Player;
+use game_data::maps;
+use player::{Dir, HITBOX, Player};
 use rng::Rng;
 use view::SpriteList;
-use world::Room;
+use world::{Area, Room};
 
 /// Logical screen width in pixels (GBA native).
 pub const SCREEN_W: u16 = 240;
@@ -55,6 +56,69 @@ pub const TICKS_PER_SECOND: u32 = 60;
 const _: () = assert!(HUD_H + ROOM_H * METATILE == SCREEN_H);
 const _: () = assert!(ROOM_W * METATILE == SCREEN_W);
 
+/// Room size in pixels.
+const ROOM_PX_W: i32 = ROOM_W as i32 * METATILE as i32;
+/// Room size in pixels.
+const ROOM_PX_H: i32 = ROOM_H as i32 * METATILE as i32;
+/// Fade length (ticks) on each side of a warp.
+pub const FADE_TICKS: u8 = 16;
+/// Horizontal scroll: 240 px in 2^6 = 64 ticks (3.75 px/tick).
+const SCROLL_SHIFT_X: u8 = 6;
+/// Vertical scroll: 144 px in 2^5 = 32 ticks (4.5 px/tick).
+const SCROLL_SHIFT_Y: u8 = 5;
+
+/// A room-to-room scroll in progress. Tick counts are powers of two so the
+/// per-tick interpolation is a multiply and a shift, never a divide.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct Scroll {
+    /// Direction: exactly one of `dx`/`dy` is ±1.
+    pub dx: i8,
+    /// Direction: exactly one of `dx`/`dy` is ±1.
+    pub dy: i8,
+    /// Ticks elapsed.
+    pub t: u8,
+    shift: u8,
+    /// Player position at the start, in new-room coordinates.
+    from: (Fx, Fx),
+    /// Player position at the end (just inside the new room).
+    to: (Fx, Fx),
+}
+
+impl Scroll {
+    const fn frames(&self) -> u8 {
+        1 << self.shift
+    }
+
+    /// Pixels the camera has moved so far.
+    fn offset(&self) -> i32 {
+        let dist = if self.dx != 0 { ROOM_PX_W } else { ROOM_PX_H };
+        (dist * i32::from(self.t)) >> self.shift
+    }
+}
+
+/// What the game is doing.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Mode {
+    /// Normal play.
+    Play,
+    /// Scrolling to the neighbouring room.
+    Scroll(Scroll),
+    /// Fading out before warping to `map`/`spawn`.
+    FadeOut {
+        /// Ticks elapsed.
+        t: u8,
+        /// Target map.
+        map: u8,
+        /// Target spawn.
+        spawn: u8,
+    },
+    /// Fading in after a warp.
+    FadeIn {
+        /// Ticks elapsed.
+        t: u8,
+    },
+}
+
 /// The entire game state. Everything lives inline (fixed size, no heap), so
 /// the GBA can keep it in work RAM.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -62,7 +126,16 @@ pub struct Game {
     frame: u32,
     rng: Rng,
     input: Input,
+    mode: Mode,
+    /// Current map (`game_data::maps::*`) and room within it.
+    map: u8,
+    rx: u8,
+    ry: u8,
     room: Room,
+    /// The room being scrolled away from (only drawn during a scroll).
+    prev_room: Room,
+    /// Was the player standing on a warp last tick? Warps fire on entry only.
+    on_warp: bool,
     player: Player,
     hud: HudState,
     /// Rebuilt at the end of every tick; `frame()` hands out a view of it.
@@ -74,23 +147,33 @@ pub const GAME_SIZE_BUDGET: usize = 24 * 1024;
 // Fails compilation if `Game` ever grows past the budget.
 const _: () = assert!(core::mem::size_of::<Game>() < GAME_SIZE_BUDGET);
 
-/// Where the player starts: tile (7, 4), the middle of the room.
-const START_TILE: (i32, i32) = (7, 4);
-
 impl Game {
-    /// Create a new game. `seed` comes from the frontend (e.g. the clock on
-    /// desktop); the core itself never reads time or OS randomness.
+    /// Create a new game at the manifest's start spawn. `seed` comes from the
+    /// frontend (e.g. the clock on desktop); the core never reads time or OS
+    /// randomness.
     pub fn new(seed: u32) -> Self {
-        let m = i32::from(METATILE);
+        Self::new_at(seed, maps::START_MAP, maps::START_SPAWN)
+    }
+
+    /// Create a new game at a specific map and spawn (tests, replays).
+    pub fn new_at(seed: u32, map: u8, spawn: u8) -> Self {
+        let empty = Room::from_ascii(&[b"..............."; ROOM_H as usize]);
         let mut g = Game {
             frame: 0,
             rng: Rng::new(seed),
             input: Input::default(),
-            room: world::TEST_ROOM,
-            player: Player::new(START_TILE.0 * m, START_TILE.1 * m),
+            mode: Mode::Play,
+            map: 0,
+            rx: 0,
+            ry: 0,
+            room: empty.clone(),
+            prev_room: empty,
+            on_warp: false,
+            player: Player::new(0, 0),
             hud: HudState { health: 6, max_health: 6 },
             sprites: SpriteList::new(),
         };
+        g.enter_spawn(map, spawn);
         g.build_sprites();
         g
     }
@@ -101,18 +184,166 @@ impl Game {
         // `wrapping_add` makes overflow explicit and panic-free (§3.11).
         self.frame = self.frame.wrapping_add(1);
         self.input.update(buttons);
-        self.player.update(&self.input, &self.room);
+        self.mode = match self.mode {
+            Mode::Play => self.tick_play(),
+            Mode::Scroll(s) => self.tick_scroll(s),
+            Mode::FadeOut { t, map, spawn } if t + 1 >= FADE_TICKS => {
+                self.enter_spawn(map, spawn);
+                Mode::FadeIn { t: 0 }
+            }
+            Mode::FadeOut { t, map, spawn } => Mode::FadeOut { t: t + 1, map, spawn },
+            Mode::FadeIn { t } if t + 1 >= FADE_TICKS => Mode::Play,
+            Mode::FadeIn { t } => Mode::FadeIn { t: t + 1 },
+        };
         self.build_sprites();
+    }
+
+    fn map_data(&self) -> Option<&'static game_data::MapData> {
+        maps::MAPS.get(usize::from(self.map))
+    }
+
+    fn room_index(&self) -> u8 {
+        let w = self.map_data().map_or(1, |m| m.rooms_w);
+        self.ry.wrapping_mul(w).wrapping_add(self.rx)
+    }
+
+    fn load_room(&mut self) {
+        if let Some(r) = self.map_data().and_then(|m| m.room(self.rx.into(), self.ry.into())) {
+            self.room = Room::from_data(r);
+        }
+    }
+
+    /// Put the player at a spawn point (game start, after a warp).
+    fn enter_spawn(&mut self, map: u8, spawn: u8) {
+        let Some(md) = maps::MAPS.get(usize::from(map)) else { return };
+        let Some(sp) = md.spawns.get(usize::from(spawn)) else { return };
+        self.map = map;
+        // A division, but only once per warp, not per frame.
+        let w = md.rooms_w.max(1);
+        (self.rx, self.ry) = (sp.room % w, sp.room / w);
+        self.load_room();
+        self.player = Player::new_facing(sp.x.into(), sp.y.into(), Dir::from_u8(sp.facing));
+        self.on_warp = self.warp_under_player().is_some();
+    }
+
+    fn tick_play(&mut self) -> Mode {
+        let Some(map) = self.map_data() else { return Mode::Play };
+        let area = Area { room: &self.room, map, rx: self.rx.into(), ry: self.ry.into() };
+        self.player.update(&self.input, &area);
+        if let Some(s) = self.start_scroll() {
+            return Mode::Scroll(s);
+        }
+        let warp = self.warp_under_player();
+        let was_on_warp = core::mem::replace(&mut self.on_warp, warp.is_some());
+        match warp {
+            Some(w) if !was_on_warp => Mode::FadeOut { t: 0, map: w.map, spawn: w.spawn },
+            _ => Mode::Play,
+        }
+    }
+
+    /// If the player's hitbox has left the room, switch to the neighbouring
+    /// room and start scrolling. (Collision only lets the player off an edge
+    /// where a neighbour exists.)
+    fn start_scroll(&mut self) -> Option<Scroll> {
+        let (x, y, w, h) = self.player.hitbox();
+        let (dx, dy) = if x + w > ROOM_PX_W {
+            (1, 0)
+        } else if x < 0 {
+            (-1, 0)
+        } else if y + h > ROOM_PX_H {
+            (0, 1)
+        } else if y < 0 {
+            (0, -1)
+        } else {
+            return None;
+        };
+        let (nx, ny) = (i32::from(self.rx) + dx, i32::from(self.ry) + dy);
+        self.map_data()?.room(nx, ny)?;
+        self.prev_room = self.room.clone();
+        (self.rx, self.ry) = (nx as u8, ny as u8);
+        self.load_room();
+
+        // Same spot in new-room coordinates, then just inside the edge.
+        let from = (
+            self.player.x - Fx::from_int(dx * ROOM_PX_W),
+            self.player.y - Fx::from_int(dy * ROOM_PX_H),
+        );
+        let to_x = match dx {
+            1 => Fx::from_int(2 - HITBOX.x),
+            -1 => Fx::from_int(ROOM_PX_W - 2 - HITBOX.x - HITBOX.w),
+            _ => from.0,
+        };
+        let to_y = match dy {
+            1 => Fx::from_int(2 - HITBOX.y),
+            -1 => Fx::from_int(ROOM_PX_H - 2 - HITBOX.y - HITBOX.h),
+            _ => from.1,
+        };
+        self.player.teleport(from.0, from.1);
+        let shift = if dx != 0 { SCROLL_SHIFT_X } else { SCROLL_SHIFT_Y };
+        Some(Scroll { dx: dx as i8, dy: dy as i8, t: 0, shift, from, to: (to_x, to_y) })
+    }
+
+    fn tick_scroll(&mut self, mut s: Scroll) -> Mode {
+        s.t = s.t.saturating_add(1);
+        let lerp = |a: Fx, b: Fx| {
+            Fx::from_raw(a.raw() + (((b.raw() - a.raw()) * i32::from(s.t)) >> s.shift))
+        };
+        self.player.teleport(lerp(s.from.0, s.to.0), lerp(s.from.1, s.to.1));
+        self.player.animate_walk();
+        if s.t >= s.frames() {
+            self.on_warp = self.warp_under_player().is_some();
+            Mode::Play
+        } else {
+            Mode::Scroll(s)
+        }
+    }
+
+    /// The warp whose rectangle contains the centre of the player's hitbox.
+    fn warp_under_player(&self) -> Option<&'static game_data::Warp> {
+        let map = self.map_data()?;
+        let room = self.room_index();
+        let (x, y, w, h) = self.player.hitbox();
+        let (cx, cy) = (x + (w >> 1), y + (h >> 1));
+        map.warps.iter().find(|wp| {
+            let (wx, wy) = (i32::from(wp.x), i32::from(wp.y));
+            wp.room == room
+                && (wx..wx + i32::from(wp.w)).contains(&cx)
+                && (wy..wy + i32::from(wp.h)).contains(&cy)
+        })
+    }
+
+    /// Screen position of the current room's top-left corner.
+    fn room_origin(&self) -> (i32, i32) {
+        let base = (0, i32::from(HUD_H));
+        match self.mode {
+            Mode::Scroll(s) => {
+                let rest_x = i32::from(s.dx) * (ROOM_PX_W - s.offset());
+                let rest_y = i32::from(s.dy) * (ROOM_PX_H - s.offset());
+                (base.0 + rest_x, base.1 + rest_y)
+            }
+            _ => base,
+        }
     }
 
     /// What to draw this frame.
     pub fn frame(&self) -> FrameView<'_> {
-        FrameView {
-            bg_layers: [Some(BgLayer { tiles: self.room.tiles(), x: 0, y: HUD_H as i16 }), None],
-            sprites: self.sprites.as_slice(),
-            hud: self.hud,
-            fade: 0,
-        }
+        let (ox, oy) = self.room_origin();
+        let current = BgLayer { tiles: self.room.tiles(), x: clamp_i16(ox), y: clamp_i16(oy) };
+        let bg_layers = match self.mode {
+            Mode::Scroll(s) => {
+                let (px, py) = (ox - i32::from(s.dx) * ROOM_PX_W, oy - i32::from(s.dy) * ROOM_PX_H);
+                let prev =
+                    BgLayer { tiles: self.prev_room.tiles(), x: clamp_i16(px), y: clamp_i16(py) };
+                [Some(prev), Some(current)]
+            }
+            _ => [Some(current), None],
+        };
+        let fade = match self.mode {
+            Mode::FadeOut { t, .. } => t,
+            Mode::FadeIn { t } => FADE_TICKS - t,
+            _ => 0,
+        };
+        FrameView { bg_layers, sprites: self.sprites.as_slice(), hud: self.hud, fade }
     }
 
     /// Number of ticks simulated so far.
@@ -130,6 +361,16 @@ impl Game {
         &self.room
     }
 
+    /// What the game is doing (playing, scrolling, fading).
+    pub const fn mode(&self) -> Mode {
+        self.mode
+    }
+
+    /// Current map id and room coordinates.
+    pub const fn location(&self) -> (u8, u8, u8) {
+        (self.map, self.rx, self.ry)
+    }
+
     /// The random number generator. Not used by gameplay yet; part of the
     /// state so seeds are already plumbed through for later milestones.
     pub fn rng(&mut self) -> &mut Rng {
@@ -144,6 +385,29 @@ impl Game {
         h.u32(self.frame);
         h.u32(self.rng.state());
         h.u16(self.input.held.0);
+        match self.mode {
+            Mode::Play => h.u8(0),
+            Mode::Scroll(s) => {
+                h.u8(1);
+                h.u8(s.dx as u8);
+                h.u8(s.dy as u8);
+                h.u8(s.t);
+            }
+            Mode::FadeOut { t, map, spawn } => {
+                h.u8(2);
+                h.u8(t);
+                h.u8(map);
+                h.u8(spawn);
+            }
+            Mode::FadeIn { t } => {
+                h.u8(3);
+                h.u8(t);
+            }
+        }
+        h.u8(self.map);
+        h.u8(self.rx);
+        h.u8(self.ry);
+        h.u8(u8::from(self.on_warp));
         h.i32(self.player.x.raw());
         h.i32(self.player.y.raw());
         h.u8(self.player.facing as u8);
@@ -153,20 +417,22 @@ impl Game {
         h.u8(anim.ticks);
         h.u8(self.hud.health);
         h.u8(self.hud.max_health);
-        for t in self.room.tiles() {
+        for (t, f) in self.room.tiles().iter().zip(self.room.flags()) {
             h.u8(t.0);
+            h.u8(*f);
         }
         h.finish()
     }
 
     fn build_sprites(&mut self) {
         self.sprites.clear();
+        let (ox, oy) = self.room_origin();
         let p = &self.player;
         self.sprites.push(SpriteCmd {
             id: SpriteId::PLAYER,
             frame: p.anim().frame(),
-            x: clamp_i16(p.x.floor()),
-            y: clamp_i16(p.y.floor() + i32::from(HUD_H)),
+            x: clamp_i16(p.x.floor() + ox),
+            y: clamp_i16(p.y.floor() + oy),
             flip_x: false,
             priority: 1,
             palette: 0,
@@ -207,8 +473,9 @@ mod tests {
         assert_eq!((bg.x, bg.y), (0, 16));
         assert_eq!(v.sprites.len(), 1);
         assert_eq!(v.sprites[0].id, SpriteId::PLAYER);
-        // Start tile (7,4) -> screen (112, 64 + 16).
-        assert_eq!((v.sprites[0].x, v.sprites[0].y), (112, 80));
+        // The start spawn is in the village room (1,1), local (144, 80).
+        assert_eq!(g.location(), (maps::OVERWORLD, 1, 1));
+        assert_eq!((v.sprites[0].x, v.sprites[0].y), (144, 80 + 16));
     }
 
     #[test]

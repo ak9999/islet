@@ -8,7 +8,7 @@
 
 pub mod generated;
 
-pub use generated::{sprites, tiles};
+pub use generated::{maps, sprites, tiles};
 
 /// `tiles::FLAGS` bit: the tile blocks movement.
 pub const TILE_SOLID: u8 = 1 << 0;
@@ -22,4 +22,94 @@ pub struct Anim {
     pub frames: &'static [u8],
     /// Ticks per frame (≥ 1).
     pub ticks: u8,
+}
+
+/// Tiles in one room (15×9).
+pub const ROOM_TILES: usize = 15 * 9;
+
+/// One room as stored in ROM.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct RoomData {
+    /// Metatile ids, row by row.
+    pub tiles: [u8; ROOM_TILES],
+    /// Collision flags per cell (`TILE_SOLID`, …), with the map's collision
+    /// layer already applied.
+    pub flags: [u8; ROOM_TILES],
+}
+
+/// Where the player can appear (target of warps, game start).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Spawn {
+    /// Room index within the map (row-major).
+    pub room: u8,
+    /// Sprite top-left x in room pixels.
+    pub x: u8,
+    /// Sprite top-left y in room pixels.
+    pub y: u8,
+    /// 0 down, 1 up, 2 left, 3 right.
+    pub facing: u8,
+}
+
+/// Touching this rectangle sends the player to another map.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Warp {
+    /// Room index within the map.
+    pub room: u8,
+    /// Rectangle in room pixels.
+    pub x: u8,
+    /// Rectangle in room pixels.
+    pub y: u8,
+    /// Rectangle width.
+    pub w: u8,
+    /// Rectangle height.
+    pub h: u8,
+    /// Target map (`maps::*`).
+    pub map: u8,
+    /// Target spawn index in that map.
+    pub spawn: u8,
+}
+
+/// Something placed in a room (enemy, NPC, chest, …). What `a` and `b`
+/// mean depends on `kind` (see `things`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Thing {
+    /// Room index within the map.
+    pub room: u8,
+    /// Top-left x in room pixels.
+    pub x: u8,
+    /// Top-left y in room pixels.
+    pub y: u8,
+    /// What it is.
+    pub kind: u8,
+    /// Kind-specific parameter.
+    pub a: u16,
+    /// Kind-specific parameter.
+    pub b: u16,
+}
+
+/// A map: a grid of rooms plus what's placed in it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct MapData {
+    /// Width in rooms.
+    pub rooms_w: u8,
+    /// Height in rooms.
+    pub rooms_h: u8,
+    /// Rooms, row by row.
+    pub rooms: &'static [RoomData],
+    /// Spawn points.
+    pub spawns: &'static [Spawn],
+    /// Warps.
+    pub warps: &'static [Warp],
+    /// Placed things.
+    pub things: &'static [Thing],
+}
+
+impl MapData {
+    /// Room at room coordinates, if inside the map.
+    pub fn room(&self, rx: i32, ry: i32) -> Option<&'static RoomData> {
+        if rx < 0 || ry < 0 || rx >= i32::from(self.rooms_w) || ry >= i32::from(self.rooms_h) {
+            return None;
+        }
+        self.rooms.get((ry * i32::from(self.rooms_w) + rx) as usize)
+    }
 }

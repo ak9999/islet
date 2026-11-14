@@ -10,6 +10,10 @@
 //! 30 UP+RIGHT
 //! 10 -            <- nothing held for 10 ticks
 //! ```
+//!
+//! Optional header: `#! start <MAP> <SPAWN>` starts the game at that map's
+//! spawn instead of the normal start (names as in `assets/manifest.toml` and
+//! the map's spawn objects).
 
 use crate::Game;
 use crate::input::Buttons;
@@ -33,6 +37,8 @@ pub enum ReplayErrorKind {
     BadButtons,
     /// Line doesn't have the form `<count> <buttons>`.
     BadLine,
+    /// `#! start` names an unknown map or spawn.
+    BadStart,
 }
 
 impl fmt::Display for ReplayError {
@@ -41,6 +47,7 @@ impl fmt::Display for ReplayError {
             ReplayErrorKind::BadCount => "tick count is not a number",
             ReplayErrorKind::BadButtons => "unknown button name",
             ReplayErrorKind::BadLine => "expected `<ticks> <buttons>`",
+            ReplayErrorKind::BadStart => "`#! start` needs a known map and spawn name",
         };
         write!(f, "replay line {}: {what}", self.line)
     }
@@ -85,6 +92,23 @@ impl Iterator for Runs<'_> {
     }
 }
 
+/// A new game for this replay: at the `#! start` map/spawn if given,
+/// otherwise the normal start.
+pub fn new_game(text: &str, seed: u32) -> Result<Game, ReplayError> {
+    use game_data::maps;
+    for (i, line) in (1u32..).zip(text.lines()) {
+        let Some(rest) = line.trim().strip_prefix("#! start") else { continue };
+        let err = ReplayError { line: i, kind: ReplayErrorKind::BadStart };
+        let mut words = rest.split_whitespace();
+        let (Some(map), Some(spawn)) = (words.next(), words.next()) else { return Err(err) };
+        let m = maps::NAMES.iter().position(|n| n.eq_ignore_ascii_case(map)).ok_or(err)?;
+        let names = maps::SPAWN_NAMES.get(m).ok_or(err)?;
+        let s = names.iter().position(|n| n.eq_ignore_ascii_case(spawn)).ok_or(err)?;
+        return Ok(Game::new_at(seed, m as u8, s as u8));
+    }
+    Ok(Game::new(seed))
+}
+
 /// Run a whole replay on `game`. Returns the number of ticks played.
 /// Checks the whole file first so a typo doesn't leave the game half-played.
 pub fn play(game: &mut Game, text: &str) -> Result<u32, ReplayError> {
@@ -126,6 +150,14 @@ mod tests {
         assert_eq!(e("1 JUMP"), Some(bad_buttons));
         let bad_line = ReplayError { line: 1, kind: ReplayErrorKind::BadLine };
         assert_eq!(e("1 A B"), Some(bad_line));
+    }
+
+    #[test]
+    fn start_directive() {
+        let g = new_game("#! start testroom start\n1 -", 0).unwrap();
+        assert_eq!(g.location().0, game_data::maps::TESTROOM);
+        assert!(new_game("#! start nowhere start", 0).is_err());
+        assert_eq!(new_game("1 -", 0).unwrap().location().0, game_data::maps::START_MAP);
     }
 
     #[test]

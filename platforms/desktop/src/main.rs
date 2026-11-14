@@ -20,7 +20,7 @@ mod keyboard;
 mod render;
 
 use automation::Automation;
-use game_core::{Game, SCREEN_H, SCREEN_W, TICKS_PER_SECOND};
+use game_core::{SCREEN_H, SCREEN_W, TICKS_PER_SECOND};
 use macroquad::prelude::*;
 
 const DEFAULT_SCALE: i32 = 4;
@@ -72,7 +72,7 @@ async fn main() {
     let mut auto = Automation::from_env();
     // Seed from the clock. Only the frontend may read time; core stays pure.
     let clock_seed = (macroquad::miniquad::date::now() * 1000.0) as u64 as u32;
-    let mut game = Game::new(auto.seed(clock_seed));
+    let mut game = auto.make_game(clock_seed);
 
     let tick_dt = 1.0 / TICKS_PER_SECOND as f32;
     let mut accumulator = 0.0_f32;
@@ -86,6 +86,13 @@ async fn main() {
         // --- simulate at a fixed 60 Hz, independent of monitor refresh rate.
         let live = keyboard::read();
         accumulator += get_frame_time();
+        if let Some(n) = auto.fast_ticks(game.frame_count()) {
+            for _ in 0..n {
+                game.tick(auto.next_input(live));
+                auto.after_tick(&game);
+            }
+            accumulator = 0.0;
+        }
         let mut ticks = 0;
         while accumulator >= tick_dt && ticks < MAX_TICKS_PER_FRAME {
             game.tick(auto.next_input(live));
@@ -129,7 +136,7 @@ async fn main() {
         }
 
         frames_drawn += 1;
-        if auto.screenshot_due(frames_drawn) {
+        if auto.screenshot_due(frames_drawn, game.frame_count()) {
             if let Some(path) = &auto.screenshot {
                 get_screen_data().export_png(path);
                 println!("saved {path} after {} ticks", game.frame_count());

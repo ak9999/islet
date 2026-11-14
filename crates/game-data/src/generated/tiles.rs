@@ -3,7 +3,7 @@
 //! Metatile ids (`u8`) and collision flags.
 
 /// Number of metatile ids, including unused cells.
-pub const COUNT: usize = 16;
+pub const COUNT: usize = 64;
 
 pub const GRASS: u8 = 0;
 pub const GRASS_A: u8 = 1;
@@ -18,6 +18,43 @@ pub const ROCK: u8 = 9;
 pub const STONE: u8 = 10;
 pub const TREE_BL: u8 = 14;
 pub const TREE_BR: u8 = 15;
+pub const DIRT_TL: u8 = 16;
+pub const DIRT_T: u8 = 17;
+pub const DIRT_TR: u8 = 18;
+pub const PATH_V_TOP: u8 = 19;
+pub const HOUSE_0_0: u8 = 20;
+pub const HOUSE_1_0: u8 = 21;
+pub const HOUSE_2_0: u8 = 22;
+pub const HOUSE_3_0: u8 = 23;
+pub const DIRT_L: u8 = 24;
+pub const DIRT: u8 = 25;
+pub const DIRT_R: u8 = 26;
+pub const PATH_V: u8 = 27;
+pub const HOUSE_0_1: u8 = 28;
+pub const HOUSE_1_1: u8 = 29;
+pub const HOUSE_2_1: u8 = 30;
+pub const HOUSE_3_1: u8 = 31;
+pub const DIRT_BL: u8 = 32;
+pub const DIRT_B: u8 = 33;
+pub const DIRT_BR: u8 = 34;
+pub const PATH_V_BOTTOM: u8 = 35;
+pub const HOUSE_0_2: u8 = 36;
+pub const HOUSE_DOOR: u8 = 37;
+pub const HOUSE_2_2: u8 = 38;
+pub const HOUSE_3_2: u8 = 39;
+pub const PATH_H_LEFT: u8 = 40;
+pub const PATH_H: u8 = 41;
+pub const PATH_H_RIGHT: u8 = 42;
+pub const DIRT_SPOT: u8 = 43;
+pub const FLOOR_WOOD: u8 = 48;
+pub const WALL_TL: u8 = 49;
+pub const WALL_T: u8 = 50;
+pub const WALL_TR: u8 = 51;
+pub const WALL_L: u8 = 52;
+pub const WALL_R: u8 = 53;
+pub const WALL_BL: u8 = 54;
+pub const WALL_B: u8 = 55;
+pub const WALL_BR: u8 = 56;
 
 /// Flags per id (see `crate::TILE_SOLID`).
 pub static FLAGS: [u8; COUNT] = [
@@ -37,6 +74,54 @@ pub static FLAGS: [u8; COUNT] = [
     1, // 13 (unused)
     1, // 14 TREE_BL
     1, // 15 TREE_BR
+    0, // 16 DIRT_TL
+    0, // 17 DIRT_T
+    0, // 18 DIRT_TR
+    0, // 19 PATH_V_TOP
+    1, // 20 HOUSE_0_0
+    1, // 21 HOUSE_1_0
+    1, // 22 HOUSE_2_0
+    1, // 23 HOUSE_3_0
+    0, // 24 DIRT_L
+    0, // 25 DIRT
+    0, // 26 DIRT_R
+    0, // 27 PATH_V
+    1, // 28 HOUSE_0_1
+    1, // 29 HOUSE_1_1
+    1, // 30 HOUSE_2_1
+    1, // 31 HOUSE_3_1
+    0, // 32 DIRT_BL
+    0, // 33 DIRT_B
+    0, // 34 DIRT_BR
+    0, // 35 PATH_V_BOTTOM
+    1, // 36 HOUSE_0_2
+    0, // 37 HOUSE_DOOR
+    1, // 38 HOUSE_2_2
+    1, // 39 HOUSE_3_2
+    0, // 40 PATH_H_LEFT
+    0, // 41 PATH_H
+    0, // 42 PATH_H_RIGHT
+    0, // 43 DIRT_SPOT
+    1, // 44 (unused)
+    1, // 45 (unused)
+    1, // 46 (unused)
+    1, // 47 (unused)
+    0, // 48 FLOOR_WOOD
+    1, // 49 WALL_TL
+    1, // 50 WALL_T
+    1, // 51 WALL_TR
+    1, // 52 WALL_L
+    1, // 53 WALL_R
+    1, // 54 WALL_BL
+    1, // 55 WALL_B
+    1, // 56 WALL_BR
+    1, // 57 (unused)
+    1, // 58 (unused)
+    1, // 59 (unused)
+    1, // 60 (unused)
+    1, // 61 (unused)
+    1, // 62 (unused)
+    1, // 63 (unused)
 ];
 
 /// Name per id ("" = unused cell).
@@ -57,4 +142,52 @@ pub static NAMES: [&str; COUNT] = [
     "",
     "TREE_BL",
     "TREE_BR",
+    "DIRT_TL",
+    "DIRT_T",
+    "DIRT_TR",
+    "PATH_V_TOP",
+    "HOUSE_0_0",
+    "HOUSE_1_0",
+    "HOUSE_2_0",
+    "HOUSE_3_0",
+    "DIRT_L",
+    "DIRT",
+    "DIRT_R",
+    "PATH_V",
+    "HOUSE_0_1",
+    "HOUSE_1_1",
+    "HOUSE_2_1",
+    "HOUSE_3_1",
+    "DIRT_BL",
+    "DIRT_B",
+    "DIRT_BR",
+    "PATH_V_BOTTOM",
+    "HOUSE_0_2",
+    "HOUSE_DOOR",
+    "HOUSE_2_2",
+    "HOUSE_3_2",
+    "PATH_H_LEFT",
+    "PATH_H",
+    "PATH_H_RIGHT",
+    "DIRT_SPOT",
+    "",
+    "",
+    "",
+    "",
+    "FLOOR_WOOD",
+    "WALL_TL",
+    "WALL_T",
+    "WALL_TR",
+    "WALL_L",
+    "WALL_R",
+    "WALL_BL",
+    "WALL_B",
+    "WALL_BR",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
 ];

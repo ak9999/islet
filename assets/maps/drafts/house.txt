@@ -1,0 +1,26 @@
+; House interior: one room. Convert with
+; `python3 tools/mapdraft.py assets/maps/drafts/house.txt`.
+map house 1 1
+tilesets overworld interior
+legend
+. FLOOR_WOOD
+q WALL_TL
+w WALL_T
+e WALL_TR
+a WALL_L
+d WALL_R
+z WALL_BL
+x WALL_B
+c WALL_BR
+grid
+qwwwwwwwwwwwwwe
+a.............d
+a.............d
+a.............d
+a.............d
+a.............d
+a.............d
+a.............d
+zxxxxxx.xxxxxxc
+spawn ENTRANCE 7 7 up
+warp 7 8 1 1 OVERWORLD HOUSE_DOOR

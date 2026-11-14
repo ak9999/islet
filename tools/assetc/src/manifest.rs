@@ -17,6 +17,22 @@ pub struct Manifest {
     /// Sprite sheets.
     #[serde(default)]
     pub sprite: Vec<Sprite>,
+    /// Tiled maps, in id order.
+    #[serde(default)]
+    pub map: Vec<MapDef>,
+    /// Where a new game starts: `[map name, spawn name]`.
+    #[serde(default)]
+    pub start: Option<[String; 2]>,
+}
+
+/// A Tiled map file.
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct MapDef {
+    /// Constant name, UPPER_SNAKE_CASE.
+    pub name: String,
+    /// `.tmj` path relative to `assets/`.
+    pub file: String,
 }
 
 /// A tileset image cut into 16×16 metatiles, numbered row by row.

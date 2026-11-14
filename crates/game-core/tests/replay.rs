@@ -10,12 +10,17 @@
 
 use game_core::replay::{self, runs};
 use game_core::rng::Rng;
-use game_core::{Buttons, Game};
+use game_core::world::Collide;
+use game_core::{Buttons, Game, Mode};
 use std::fs;
 use std::path::PathBuf;
 
 /// Panics if the player's hitbox overlaps a solid tile or leaves the room.
+/// Only checked in normal play: during a scroll the player is between rooms.
 fn assert_player_ok(g: &Game, context: &str) {
+    if g.mode() != Mode::Play {
+        return;
+    }
     let (x, y, w, h) = g.player().hitbox();
     assert!(!g.room().rect_hits_solid(x, y, w, h), "{context}: player inside a wall at ({x},{y})");
     assert!(x >= 0 && y >= 0 && x + w <= 240 && y + h <= 144, "{context}: left the room");
@@ -38,7 +43,7 @@ fn golden_replays() {
         let text = fs::read_to_string(&path).unwrap();
 
         // Play tick by tick so we can check invariants along the way.
-        let mut g = Game::new(0);
+        let mut g = replay::new_game(&text, 0).unwrap_or_else(|e| panic!("{name}: {e}"));
         for run in runs(&text) {
             let (buttons, n) = run.unwrap_or_else(|e| panic!("{name}: {e}"));
             for _ in 0..n {
@@ -54,7 +59,7 @@ fn golden_replays() {
             }
         }
         // Same result through the library's own player.
-        let mut g2 = Game::new(0);
+        let mut g2 = replay::new_game(&text, 0).unwrap();
         replay::play(&mut g2, &text).unwrap();
         assert_eq!(g.state_hash(), g2.state_hash());
 
