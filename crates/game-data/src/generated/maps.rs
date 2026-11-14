@@ -3,14 +3,15 @@
 //! Maps compiled from Tiled: rooms, spawns and warps.
 
 /// Number of maps.
-pub const COUNT: usize = 3;
+pub const COUNT: usize = 4;
 
 pub const OVERWORLD: u8 = 0;
 pub const HOUSE: u8 = 1;
 pub const TESTROOM: u8 = 2;
+pub const ARENA: u8 = 3;
 
 /// Map names.
-pub static NAMES: [&str; COUNT] = ["OVERWORLD", "HOUSE", "TESTROOM"];
+pub static NAMES: [&str; COUNT] = ["OVERWORLD", "HOUSE", "TESTROOM", "ARENA"];
 
 /// Where a new game starts.
 pub const START_MAP: u8 = 0;
@@ -23,12 +24,14 @@ pub mod spawn {
     pub const OVERWORLD_HOUSE_DOOR: u8 = 1;
     pub const HOUSE_ENTRANCE: u8 = 0;
     pub const TESTROOM_START: u8 = 0;
+    pub const ARENA_START: u8 = 0;
 }
 
 /// Spawn names per map.
 pub static SPAWN_NAMES: [&[&str]; COUNT] = [
     &["START", "HOUSE_DOOR"],
     &["ENTRANCE"],
+    &["START"],
     &["START"],
 ];
 
@@ -46,6 +49,28 @@ pub static MAPS: [crate::MapData; COUNT] = [
             crate::Warp { room: 5, x: 96, y: 48, w: 16, h: 16, map: 1, spawn: 0 }, // -> HOUSE ENTRANCE
         ],
         things: &[
+            crate::Thing { room: 0, x: 48, y: 64, kind: 1, a: 0, b: 0 }, // enemy type=slime
+            crate::Thing { room: 0, x: 176, y: 64, kind: 1, a: 0, b: 0 }, // enemy type=slime
+            crate::Thing { room: 1, x: 176, y: 64, kind: 1, a: 1, b: 0 }, // enemy type=beast
+            crate::Thing { room: 2, x: 48, y: 64, kind: 1, a: 2, b: 0 }, // enemy type=octopus
+            crate::Thing { room: 2, x: 176, y: 64, kind: 1, a: 0, b: 0 }, // enemy type=slime
+            crate::Thing { room: 3, x: 48, y: 64, kind: 1, a: 1, b: 0 }, // enemy type=beast
+            crate::Thing { room: 4, x: 48, y: 64, kind: 1, a: 0, b: 0 }, // enemy type=slime
+            crate::Thing { room: 6, x: 176, y: 64, kind: 1, a: 2, b: 0 }, // enemy type=octopus
+            crate::Thing { room: 7, x: 48, y: 64, kind: 1, a: 1, b: 0 }, // enemy type=beast
+            crate::Thing { room: 7, x: 176, y: 64, kind: 1, a: 0, b: 0 }, // enemy type=slime
+            crate::Thing { room: 8, x: 48, y: 64, kind: 1, a: 2, b: 0 }, // enemy type=octopus
+            crate::Thing { room: 8, x: 176, y: 64, kind: 1, a: 0, b: 0 }, // enemy type=slime
+            crate::Thing { room: 9, x: 176, y: 64, kind: 1, a: 1, b: 0 }, // enemy type=beast
+            crate::Thing { room: 10, x: 48, y: 64, kind: 1, a: 0, b: 0 }, // enemy type=slime
+            crate::Thing { room: 10, x: 176, y: 64, kind: 1, a: 0, b: 0 }, // enemy type=slime
+            crate::Thing { room: 11, x: 176, y: 64, kind: 1, a: 2, b: 0 }, // enemy type=octopus
+            crate::Thing { room: 12, x: 176, y: 64, kind: 1, a: 1, b: 0 }, // enemy type=beast
+            crate::Thing { room: 13, x: 48, y: 64, kind: 1, a: 2, b: 0 }, // enemy type=octopus
+            crate::Thing { room: 14, x: 48, y: 64, kind: 1, a: 0, b: 0 }, // enemy type=slime
+            crate::Thing { room: 14, x: 176, y: 64, kind: 1, a: 1, b: 0 }, // enemy type=beast
+            crate::Thing { room: 15, x: 48, y: 64, kind: 1, a: 2, b: 0 }, // enemy type=octopus
+            crate::Thing { room: 15, x: 176, y: 64, kind: 1, a: 2, b: 0 }, // enemy type=octopus
         ],
     },
     crate::MapData {
@@ -71,6 +96,21 @@ pub static MAPS: [crate::MapData; COUNT] = [
         warps: &[
         ],
         things: &[
+        ],
+    },
+    crate::MapData {
+        rooms_w: 1,
+        rooms_h: 1,
+        rooms: &ROOMS_ARENA,
+        spawns: &[
+            crate::Spawn { room: 0, x: 112, y: 64, facing: 0 }, // START
+        ],
+        warps: &[
+        ],
+        things: &[
+            crate::Thing { room: 0, x: 48, y: 32, kind: 1, a: 0, b: 0 }, // enemy type=slime
+            crate::Thing { room: 0, x: 176, y: 32, kind: 1, a: 2, b: 0 }, // enemy type=octopus
+            crate::Thing { room: 0, x: 112, y: 112, kind: 1, a: 1, b: 0 }, // enemy type=beast
         ],
     },
 ];
@@ -153,5 +193,12 @@ static ROOMS_TESTROOM: [crate::RoomData; 1] = [
     crate::RoomData {
         tiles: [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,0,0,1,0,0,0,0,0,5,0,0,2,0,8,8,0,5,6,7,0,0,0,0,0,8,0,0,0,8,8,0,0,14,15,0,0,3,0,0,8,0,5,0,8,8,0,4,0,0,0,0,0,0,0,0,0,0,1,8,8,0,0,5,0,0,0,0,9,0,9,0,0,0,8,8,2,0,0,8,0,0,0,0,0,0,0,0,0,8,8,0,0,0,8,0,0,5,0,0,0,0,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],
         flags: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,1,1,0,0,0,0,0,1,0,0,0,1,1,0,0,1,1,0,0,0,0,0,1,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,1,0,1,0,0,0,1,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    },
+];
+
+static ROOMS_ARENA: [crate::RoomData; 1] = [
+    crate::RoomData {
+        tiles: [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,0,0,0,0,0,1,0,0,0,0,0,0,0,8,8,0,0,2,0,0,0,0,0,0,0,0,0,0,8,8,0,0,0,0,0,0,0,1,0,0,0,0,0,8,8,0,0,0,0,0,0,0,0,0,0,0,0,0,8,8,0,0,0,0,2,0,0,0,0,0,0,0,0,8,8,0,0,0,0,0,0,0,0,0,0,1,0,0,8,8,0,0,0,0,0,0,0,0,0,0,0,0,0,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],
+        flags: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
     },
 ];

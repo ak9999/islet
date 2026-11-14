@@ -110,6 +110,17 @@ impl Image {
         }
     }
 
+    /// Rotated 90° clockwise.
+    pub fn rotate90(&self) -> Image {
+        let mut out = Image::new(self.h, self.w);
+        for y in 0..self.h {
+            for x in 0..self.w {
+                out.set(self.h - 1 - y, x, self.get(x, y));
+            }
+        }
+        out
+    }
+
     /// Every pixel snapped to the GBA's 15-bit colours (and expanded back to
     /// 8 bits), so desktop shows exactly what the GBA can show.
     pub fn to_gba_colours(&self) -> Image {
@@ -154,6 +165,15 @@ mod tests {
         assert_eq!(rgb555([0, 0, 255, 255]), 0x7c00);
         assert_eq!(expand555(0x7fff), [255, 255, 255, 255]);
         assert_eq!(expand555(rgb555([200, 100, 50, 255])), [206, 99, 49, 255]);
+    }
+
+    #[test]
+    fn rotate() {
+        let mut a = Image::new(2, 1);
+        a.set(0, 0, [1, 1, 1, 255]);
+        let r = a.rotate90();
+        assert_eq!((r.w, r.h), (1, 2));
+        assert_eq!(r.get(0, 0), [1, 1, 1, 255], "left pixel ends up on top");
     }
 
     #[test]

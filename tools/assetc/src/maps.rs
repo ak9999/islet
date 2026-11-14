@@ -162,7 +162,28 @@ pub struct MapOut {
 
 /// Object types the game understands. Unknown types are errors, so typos
 /// in Tiled are caught at build time.
-pub const KNOWN_THINGS: &[&str] = &[];
+pub const KNOWN_THINGS: &[&str] = &["enemy"];
+
+/// `(kind, a, b)` for a thing, matching `game_data::things`.
+pub fn thing_code(t: &ThingOut) -> Result<(u8, u16, u16), String> {
+    match t.kind.as_str() {
+        "enemy" => {
+            let ty = t.props.get("type").map(|s| s.to_ascii_lowercase()).unwrap_or_default();
+            let a = match ty.as_str() {
+                "slime" => 0,
+                "beast" => 1,
+                "octopus" => 2,
+                _ => {
+                    return Err(format!(
+                        "enemy `type` must be slime, beast or octopus, not `{ty}`"
+                    ));
+                }
+            };
+            Ok((1, a, 0))
+        }
+        other => Err(format!("unknown thing `{other}`")),
+    }
+}
 
 fn prop_string(v: &serde_json::Value) -> String {
     match v {

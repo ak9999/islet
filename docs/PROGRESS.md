@@ -189,3 +189,31 @@
 
 **Deferred / open**
 - No HUD on the GBA yet (M6 does both platforms).
+
+## M5 — Combat (2026-11-14)
+
+**Done**
+- Sword (A) with a 2-phase arc, shield (B), health in half-hearts, knockback,
+  invincibility frames, death and respawn.
+- Three enemies with their own AI: Slime (wanders), Beast (lines up, winds up,
+  charges, rests), Octopus (walks, aims, shoots rocks). Rocks can be blocked
+  with the shield or broken with the sword.
+- Drops: hearts and gems; the gem count is in `HudState`.
+- Art: enemy sheets, rock, sword (rotated 4 ways with a new `px … rotN`
+  compose layer), heart and gem pickups, a defeat puff.
+- Enemies placed in 14 overworld rooms; new `ARENA` test map.
+- GBA: the replay check covers all golden replays; the demo can play the fight.
+
+**Verified**
+- Unit tests for sword damage and knockback, defeat, contact damage with
+  invincibility, shield block vs. back turned, pickups, and death and respawn.
+- Acceptance: `tests/fight.rs` (a fight bot) clears the arena in 565 ticks,
+  ending on half a heart; recorded as `m5_fight.replay`. The GBA reproduces
+  all three golden hashes (`cargo xtask gba-replay`).
+- Desktop and GBA (rebuilt from VRAM) match during the fight; screenshots show
+  the sword, enemies and projectiles.
+- The M1 movement replay still traces exactly the same positions.
+
+**Deferred / open**
+- The HUD is still placeholder rectangles on desktop and missing on the GBA (M6).
+- Enemy balance (speeds, damage, drop rates) is a first guess.

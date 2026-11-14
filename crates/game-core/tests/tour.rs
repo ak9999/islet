@@ -144,7 +144,10 @@ impl Pilot {
 
 #[test]
 fn tour_all_rooms_and_the_house() {
-    let mut p = Pilot { g: Game::new(0), inputs: Vec::new(), visited: BTreeSet::new() };
+    // This test is about rooms and warps, so enemies are switched off.
+    let mut g = Game::new(0);
+    g.set_peaceful(true);
+    let mut p = Pilot { g, inputs: Vec::new(), visited: BTreeSet::new() };
     assert_eq!(p.g.location().0, maps::OVERWORLD);
 
     // Snake through the 4×4 overworld, aiming for each room's centre tile.
@@ -188,7 +191,7 @@ fn tour_all_rooms_and_the_house() {
     if std::env::var_os("RECORD_TOUR").is_some() {
         let mut out = String::from(
             "# islet replay v1\n# M3 acceptance tour, recorded by tests/tour.rs (RECORD_TOUR=1):\n\
-             # all 16 overworld rooms, into the house and back out.\n#! hash 0x00000000\n",
+             # all 16 overworld rooms, into the house and back out.\n#! peaceful\n#! hash 0x00000000\n",
         );
         let mut runs: Vec<(Buttons, u32)> = Vec::new();
         for &b in &p.inputs {

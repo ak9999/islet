@@ -117,3 +117,15 @@ Fixed-point maths (`Fx`), button input (`Buttons`), `FrameView`, and a player bo
 - **Fast enough:** the busiest frame uses about 100 of the 228 scanlines the GBA has per frame.
 - **Checked without looking:** I can't screenshot mGBA here, so `cargo xtask gba-snapshot TICK out.png` reads the GBA's video memory through mGBA's debugger and rebuilds the picture. GBA and desktop images match tile for tile.
 - **Not yet:** the GBA has no HUD (hearts); that comes with the UI milestone (M6) for both platforms.
+
+---
+
+# Milestone 5 report: combat
+
+**Status: done.** You can fight now.
+
+- **Controls:** Z (or Space) swings the sword, X holds up the shield (the hero takes a guard pose and keeps facing the same way).
+- **Enemies:** blue slimes wander, red beasts charge when you line up with them, and green octopuses spit rocks (block them with the shield or hit them with the sword). They come back when you re-enter a room, as in Link's Awakening. Defeated enemies sometimes drop hearts or gems.
+- **Getting hurt:** you're knocked back and blink while briefly invincible. At zero hearts you respawn at your last entrance with full health.
+- **Watch the test fight:** `ISLET_REPLAY=crates/game-core/tests/replays/m5_fight.replay cargo xtask run`. That fight was played by a small bot, and the GBA reproduces it exactly.
+- **Not yet:** a proper HUD (hearts and gem count) arrives in M6; the GBA has no HUD until then.

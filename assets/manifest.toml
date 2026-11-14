@@ -100,6 +100,74 @@ anim = [
     { name = "WALK_UP", frames = [1, 5, 9, 13], ticks = 8 },
     { name = "WALK_LEFT", frames = [2, 6, 10, 14], ticks = 8 },
     { name = "WALK_RIGHT", frames = [3, 7, 11, 15], ticks = 8 },
+    # Row 4 of the sheet: attack / guard pose per facing.
+    { name = "ATTACK_DOWN", frames = [16], ticks = 1 },
+    { name = "ATTACK_UP", frames = [17], ticks = 1 },
+    { name = "ATTACK_LEFT", frames = [18], ticks = 1 },
+    { name = "ATTACK_RIGHT", frames = [19], ticks = 1 },
+]
+
+# Frames 0-3: pointing up, right, down, left. Chosen directly by the core.
+[[sprite]]
+name = "SWORD"
+image = "src/sprites/sword.png"
+frame = [16, 16]
+
+# Wanderer enemy.
+[[sprite]]
+name = "SLIME"
+image = "src/sprites/slime.png"
+frame = [16, 16]
+anim = [
+    { name = "MOVE", frames = [0, 1, 2, 3], ticks = 10 },
+]
+
+# Charger enemy (4 columns = down/up/left/right, rows = walk cycle).
+[[sprite]]
+name = "BEAST"
+image = "src/sprites/beast.png"
+frame = [16, 16]
+anim = [
+    { name = "WALK_DOWN", frames = [0, 4, 8, 12], ticks = 8 },
+    { name = "WALK_UP", frames = [1, 5, 9, 13], ticks = 8 },
+    { name = "WALK_LEFT", frames = [2, 6, 10, 14], ticks = 8 },
+    { name = "WALK_RIGHT", frames = [3, 7, 11, 15], ticks = 8 },
+]
+
+# Shooter enemy (same layout as the charger).
+[[sprite]]
+name = "OCTOPUS"
+image = "src/sprites/octopus.png"
+frame = [16, 16]
+anim = [
+    { name = "WALK_DOWN", frames = [0, 4, 8, 12], ticks = 10 },
+    { name = "WALK_UP", frames = [1, 5, 9, 13], ticks = 10 },
+    { name = "WALK_LEFT", frames = [2, 6, 10, 14], ticks = 10 },
+    { name = "WALK_RIGHT", frames = [3, 7, 11, 15], ticks = 10 },
+]
+
+# The octopus's projectile.
+[[sprite]]
+name = "ROCK"
+image = "src/sprites/rock.png"
+frame = [16, 16]
+anim = [
+    { name = "SPIN", frames = [0, 1, 2, 3], ticks = 4 },
+]
+
+# Drops: frame 0 heart, frame 1 gem.
+[[sprite]]
+name = "PICKUP"
+image = "src/sprites/pickup.png"
+frame = [16, 16]
+
+# Defeat puff (32×32).
+[[sprite]]
+name = "PUFF"
+image = "src/sprites/puff.png"
+frame = [32, 32]
+anim = [
+    { name = "POOF", frames = [0, 1, 2, 3, 4, 5], ticks = 4 },
 ]
 
 # -------------------------------------------------------------------- maps
@@ -117,3 +185,7 @@ file = "maps/house.tmj"
 [[map]]
 name = "TESTROOM"
 file = "maps/testroom.tmj"
+
+[[map]]
+name = "ARENA"
+file = "maps/arena.tmj"

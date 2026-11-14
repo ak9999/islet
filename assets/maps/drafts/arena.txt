@@ -1,0 +1,22 @@
+; One room with one enemy of each type, for the M5 fight test.
+map arena 1 1
+tilesets overworld interior
+legend
+. GRASS
+1 GRASS_A
+2 GRASS_B
+# BUSH
+grid
+###############
+#.....1.......#
+#..2..........#
+#.......1.....#
+#.............#
+#....2........#
+#..........1..#
+#.............#
+###############
+spawn START 7 4 down
+thing enemy 3 2 type=slime
+thing enemy 11 2 type=octopus
+thing enemy 7 7 type=beast

@@ -4,7 +4,7 @@
 //! Tuning knobs are the `pub const`s at the top of this file.
 
 use crate::fx::Fx;
-use crate::input::Input;
+use crate::input::{Buttons, Input};
 use crate::world::Collide;
 use game_data::sprites::{ANIMS, anim};
 
@@ -21,6 +21,65 @@ pub const NUDGE_MAX: i32 = 6;
 /// Idle animation per facing (indexed by `Dir as usize`).
 const IDLE_ANIMS: [u16; 4] =
     [anim::PLAYER_IDLE_DOWN, anim::PLAYER_IDLE_UP, anim::PLAYER_IDLE_LEFT, anim::PLAYER_IDLE_RIGHT];
+/// Attack/guard pose per facing (indexed by `Dir as usize`).
+const ATTACK_ANIMS: [u16; 4] = [
+    anim::PLAYER_ATTACK_DOWN,
+    anim::PLAYER_ATTACK_UP,
+    anim::PLAYER_ATTACK_LEFT,
+    anim::PLAYER_ATTACK_RIGHT,
+];
+/// Length of a sword swing in ticks.
+pub const SWING_TICKS: u8 = 14;
+/// The first ticks of a swing show the sword at the side, then in front.
+pub const SWING_SIDE_TICKS: u8 = 5;
+/// Invincibility after being hurt.
+pub const HURT_TICKS: u8 = 48;
+/// Knockback after being hurt.
+pub const KNOCKBACK_TICKS: u8 = 10;
+const KNOCKBACK_SPEED: Fx = Fx::from_raw(512); // 2 px/tick
+
+/// Where the sword is drawn and what it hits during one phase of a swing.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct SwordPose {
+    /// Sprite position relative to the player's sprite.
+    pub dx: i32,
+    /// Sprite position relative to the player's sprite.
+    pub dy: i32,
+    /// Sword sheet frame: 0 up, 1 right, 2 down, 3 left.
+    pub frame: u8,
+    /// Hitbox relative to the player's sprite: (x, y, w, h). Generous, as
+    /// in Link's Awakening.
+    pub hitbox: (i32, i32, i32, i32),
+}
+
+/// `[side phase, front phase]` per facing (indexed by `Dir as usize`). The
+/// sword sweeps 90° from the player's side to the front.
+const SWORD_POSES: [[SwordPose; 2]; 4] = [
+    // down: from the left side to pointing down
+    [
+        SwordPose { dx: -12, dy: 4, frame: 3, hitbox: (-10, 4, 16, 12) },
+        SwordPose { dx: 1, dy: 12, frame: 2, hitbox: (1, 12, 14, 18) },
+    ],
+    // up: from the right side to pointing up
+    [
+        SwordPose { dx: 12, dy: -2, frame: 1, hitbox: (10, -4, 16, 12) },
+        SwordPose { dx: -1, dy: -13, frame: 0, hitbox: (1, -16, 14, 18) },
+    ],
+    // left: from above to pointing left
+    [
+        SwordPose { dx: -4, dy: -12, frame: 0, hitbox: (0, -12, 14, 16) },
+        SwordPose { dx: -12, dy: 3, frame: 3, hitbox: (-14, 2, 18, 12) },
+    ],
+    // right: from above to pointing right
+    [
+        SwordPose { dx: 4, dy: -12, frame: 0, hitbox: (2, -12, 14, 16) },
+        SwordPose { dx: 12, dy: 3, frame: 1, hitbox: (12, 2, 18, 12) },
+    ],
+];
+
+/// The part of the player that enemies can hit (relative to the sprite).
+pub const HURTBOX: HitBox = HitBox { x: 3, y: 3, w: 10, h: 12 };
+
 /// Walk animation per facing (indexed by `Dir as usize`).
 const WALK_ANIMS: [u16; 4] =
     [anim::PLAYER_WALK_DOWN, anim::PLAYER_WALK_UP, anim::PLAYER_WALK_LEFT, anim::PLAYER_WALK_RIGHT];
@@ -69,6 +128,28 @@ impl Dir {
         }
     }
 
+    /// The opposite direction.
+    pub const fn opposite(self) -> Dir {
+        match self {
+            Dir::Down => Dir::Up,
+            Dir::Up => Dir::Down,
+            Dir::Left => Dir::Right,
+            Dir::Right => Dir::Left,
+        }
+    }
+
+    /// Direction from point `a` towards point `b`, along the larger axis.
+    pub fn towards(a: (i32, i32), b: (i32, i32)) -> Dir {
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        if dx.abs() > dy.abs() {
+            if dx > 0 { Dir::Right } else { Dir::Left }
+        } else if dy > 0 {
+            Dir::Down
+        } else {
+            Dir::Up
+        }
+    }
+
     /// Unit vector (x, y), y grows downwards.
     pub const fn vector(self) -> (i32, i32) {
         match self {
@@ -96,10 +177,20 @@ pub struct Player {
     /// Which way the player looks.
     pub facing: Dir,
     anim: AnimState,
+    /// Ticks into the current sword swing (0 = not swinging).
+    pub swing: u8,
+    /// Holding the shield up (B).
+    pub shield: bool,
+    /// Invincibility ticks left after being hurt.
+    pub iframes: u8,
+    /// Knockback ticks left.
+    pub kb: u8,
+    /// Knockback direction.
+    pub kb_dir: Dir,
 }
 
 /// Which animation is playing and how far along it is.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
 pub struct AnimState {
     /// Animation id (`game_data::sprites::anim::*`).
     pub id: u16,
@@ -110,13 +201,14 @@ pub struct AnimState {
 }
 
 impl AnimState {
-    const fn new(id: u16) -> AnimState {
+    /// Start animation `id` from its first frame.
+    pub const fn new(id: u16) -> AnimState {
         AnimState { id, step: 0, ticks: 0 }
     }
 
     /// Advance one tick, looping at the end. Counting instead of dividing
     /// (no hardware divide on the GBA).
-    fn advance(&mut self) {
+    pub(crate) fn advance(&mut self) {
         let Some(a) = ANIMS.get(usize::from(self.id)) else { return };
         self.ticks = self.ticks.saturating_add(1);
         if self.ticks >= a.ticks {
@@ -146,6 +238,11 @@ impl Player {
             y: Fx::from_int(y),
             facing: Dir::Down,
             anim: AnimState::new(IDLE_ANIMS[0]),
+            swing: 0,
+            shield: false,
+            iframes: 0,
+            kb: 0,
+            kb_dir: Dir::Down,
         }
     }
 
@@ -178,13 +275,85 @@ impl Player {
         (self.x.floor() + HITBOX.x, self.y.floor() + HITBOX.y, HITBOX.w, HITBOX.h)
     }
 
+    /// The sword's pose this tick, if swinging.
+    pub fn sword(&self) -> Option<SwordPose> {
+        if self.swing == 0 {
+            return None;
+        }
+        let phase = usize::from(self.swing > SWING_SIDE_TICKS);
+        Some(SWORD_POSES[self.facing as usize][phase])
+    }
+
+    /// Hurtbox in room pixels: (x, y, w, h).
+    pub fn hurtbox(&self) -> (i32, i32, i32, i32) {
+        (self.x.floor() + HURTBOX.x, self.y.floor() + HURTBOX.y, HURTBOX.w, HURTBOX.h)
+    }
+
+    /// Centre of the hurtbox.
+    pub fn centre(&self) -> (i32, i32) {
+        let (x, y, w, h) = self.hurtbox();
+        (x + (w >> 1), y + (h >> 1))
+    }
+
+    /// Would the shield stop something coming from point `from`?
+    pub fn blocks(&self, from: (i32, i32)) -> bool {
+        self.shield && self.swing == 0 && Dir::towards(self.centre(), from) == self.facing
+    }
+
+    /// Get hurt by something at `from`. Returns false while invincible.
+    pub fn hurt(&mut self, from: (i32, i32)) -> bool {
+        if self.iframes > 0 {
+            return false;
+        }
+        self.iframes = HURT_TICKS;
+        self.kb = KNOCKBACK_TICKS;
+        self.kb_dir = Dir::towards(from, self.centre());
+        self.swing = 0;
+        true
+    }
+
+    /// Blinking while invincible: draw only on some ticks.
+    pub fn visible(&self) -> bool {
+        self.iframes & 4 == 0
+    }
+
     /// Advance one tick.
     pub fn update<C: Collide>(&mut self, input: &Input, room: &C) {
-        let (dx, dy) = input.held.dpad();
-        self.update_facing(input);
+        self.iframes = self.iframes.saturating_sub(1);
+        if self.kb > 0 {
+            self.kb -= 1;
+            let (vx, vy) = self.kb_dir.vector();
+            if vx != 0 {
+                self.move_axis(room, Axis::X, vx, KNOCKBACK_SPEED);
+            }
+            if vy != 0 {
+                self.move_axis(room, Axis::Y, vy, KNOCKBACK_SPEED);
+            }
+            return;
+        }
+        if self.swing > 0 {
+            self.swing += 1;
+            if self.swing <= SWING_TICKS {
+                return; // can't move mid-swing
+            }
+            self.swing = 0;
+        }
+        if input.pressed.contains(Buttons::A) {
+            self.swing = 1;
+            self.shield = false;
+            self.anim = AnimState::new(ATTACK_ANIMS[self.facing as usize]);
+            return;
+        }
+        // Holding the shield keeps the facing fixed (strafing).
+        self.shield = input.held.contains(Buttons::B);
+        if !self.shield {
+            self.update_facing(input);
+        }
 
+        let (dx, dy) = input.held.dpad();
         if dx == 0 && dy == 0 {
-            self.anim = AnimState::new(IDLE_ANIMS[self.facing as usize]);
+            let anims = if self.shield { ATTACK_ANIMS } else { IDLE_ANIMS };
+            self.anim = AnimState::new(anims[self.facing as usize]);
             return;
         }
         let speed = if dx != 0 && dy != 0 { DIAGONAL_SPEED } else { WALK_SPEED };
@@ -202,7 +371,11 @@ impl Player {
         }
 
         // Animate while trying to walk, even against a wall (like pushing).
-        self.play_walk();
+        if self.shield {
+            self.anim = AnimState::new(ATTACK_ANIMS[self.facing as usize]);
+        } else {
+            self.play_walk();
+        }
     }
 
     /// Keep the walk cycle going. Turning keeps the step phase so the feet
@@ -222,7 +395,6 @@ impl Player {
     /// held (so walking diagonally doesn't flip-flop); otherwise face a newly
     /// pressed direction; otherwise any held one.
     fn update_facing(&mut self, input: &Input) {
-        use crate::input::Buttons;
         const ORDER: [(Buttons, Dir); 4] = [
             (Buttons::UP, Dir::Up),
             (Buttons::DOWN, Dir::Down),

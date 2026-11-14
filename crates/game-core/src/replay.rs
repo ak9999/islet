@@ -11,9 +11,9 @@
 //! 10 -            <- nothing held for 10 ticks
 //! ```
 //!
-//! Optional header: `#! start <MAP> <SPAWN>` starts the game at that map's
+//! Optional headers: `#! start <MAP> <SPAWN>` starts the game at that map's
 //! spawn instead of the normal start (names as in `assets/manifest.toml` and
-//! the map's spawn objects).
+//! the map's spawn objects); `#! peaceful` turns enemies off.
 
 use crate::Game;
 use crate::input::Buttons;
@@ -95,6 +95,14 @@ impl Iterator for Runs<'_> {
 /// A new game for this replay: at the `#! start` map/spawn if given,
 /// otherwise the normal start.
 pub fn new_game(text: &str, seed: u32) -> Result<Game, ReplayError> {
+    let mut game = start_game(text, seed)?;
+    if text.lines().any(|l| l.trim() == "#! peaceful") {
+        game.set_peaceful(true);
+    }
+    Ok(game)
+}
+
+fn start_game(text: &str, seed: u32) -> Result<Game, ReplayError> {
     use game_data::maps;
     for (i, line) in (1u32..).zip(text.lines()) {
         let Some(rest) = line.trim().strip_prefix("#! start") else { continue };

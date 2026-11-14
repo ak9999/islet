@@ -27,9 +27,9 @@ commands:
   gba              build the GBA ROM into dist/islet.gba
   gba-run          build the GBA ROM and open it in mGBA
   gba-replay       play the golden replay in mGBA and compare its state hash
-  gba-snapshot TICK OUT.png [WAIT_SECONDS]
-                   run the M3 tour on the GBA (in mGBA), freeze at TICK and
-                   save the screen rebuilt from video memory (tools/gba_snapshot.py)
+  gba-snapshot TICK OUT.png [WAIT_SECONDS] [--demo-fight]
+                   run the M3 tour (or M5 fight) on the GBA (in mGBA), freeze at
+                   TICK and save the screen rebuilt from video memory
   dist             build every release artifact that can be made on Linux
 ";
 
@@ -271,7 +271,7 @@ fn gba_run() -> Result {
     run(mgba_command()?.arg(rom))
 }
 
-/// Runs the golden replay on the GBA (in mGBA) and checks the state hash
+/// Runs every golden replay on the GBA (in mGBA) and checks each state hash
 /// matches the one the desktop tests recorded: proves the ARM build
 /// simulates bit-for-bit like x86.
 fn gba_replay() -> Result {
@@ -279,16 +279,21 @@ fn gba_replay() -> Result {
     use std::sync::mpsc;
     use std::time::Duration;
 
-    let replay = "crates/game-core/tests/replays/m1_walk.replay";
-    let text = fs::read_to_string(replay).map_err(io_err(replay))?;
-    let expected = text
-        .lines()
-        .find_map(|l| l.strip_prefix("#! hash "))
-        .map(|h| h.trim().to_owned())
-        .ok_or_else(|| format!("{replay} has no `#! hash` line"))?;
+    let names = ["m1_walk", "m3_tour", "m5_fight"];
+    let mut expected = Vec::new();
+    for name in names {
+        let path = format!("crates/game-core/tests/replays/{name}.replay");
+        let text = fs::read_to_string(&path).map_err(io_err(&path))?;
+        let hash = text
+            .lines()
+            .find_map(|l| l.strip_prefix("#! hash "))
+            .map(|h| h.trim().to_owned())
+            .ok_or_else(|| format!("{path} has no `#! hash` line"))?;
+        expected.push((name, hash));
+    }
 
     let rom = build_rom(&["replay-check"], Path::new("target/gba-replay-check.gba"))?;
-    step("running replay in mGBA (window opens briefly)")?;
+    step("running the replays in mGBA (window opens briefly)")?;
     let mut cmd = mgba_command()?;
     cmd.arg(&rom).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null());
     let mut child = cmd.spawn().map_err(|e| format!("could not start mGBA: {e}"))?;
@@ -298,36 +303,53 @@ fn gba_replay() -> Result {
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
         for line in BufReader::new(stdout).lines().map_while(std::result::Result::ok) {
-            if line.contains("replay-check:") && tx.send(line).is_err() {
+            if line.contains("replay-check") && tx.send(line).is_err() {
                 break;
             }
         }
     });
-    let line = rx.recv_timeout(Duration::from_secs(30));
+    let mut lines = Vec::new();
+    while lines.len() < expected.len() {
+        match rx.recv_timeout(Duration::from_secs(60)) {
+            Ok(l) => lines.push(l),
+            Err(_) => break,
+        }
+    }
     let _ = child.kill();
     let _ = child.wait();
-    let line = line.map_err(|_| "mGBA printed no replay-check line within 30 s".to_owned())?;
-    println!("{}", line.trim());
-    if line.contains(&format!("state hash {expected}")) {
-        println!("GBA hash matches the golden hash {expected}");
-        Ok(())
-    } else {
-        Err(format!("GBA hash differs from the golden hash {expected}"))
+
+    let mut failed = Vec::new();
+    for (name, hash) in &expected {
+        let line = lines.iter().find(|l| l.contains(&format!("replay-check {name}:")));
+        match line {
+            Some(l) if l.contains(&format!("state hash {hash}")) => {
+                println!("{name}: GBA hash matches {hash}");
+            }
+            Some(l) => failed.push(format!("{name}: expected {hash}, GBA said: {}", l.trim())),
+            None => failed.push(format!("{name}: no result from the GBA within 60 s")),
+        }
     }
+    if failed.is_empty() { Ok(()) } else { Err(failed.join("\n")) }
 }
 
 fn gba_snapshot(args: &[String]) -> Result {
+    let demo = if args.iter().any(|a| a == "--demo-fight") { "fight" } else { "tour" };
+    let args: Vec<&String> = args.iter().filter(|a| !a.starts_with("--")).collect();
     let (Some(tick), Some(out)) = (args.first(), args.get(1)) else {
-        return Err("usage: cargo xtask gba-snapshot TICK OUT.png [WAIT_SECONDS]".into());
+        return Err(
+            "usage: cargo xtask gba-snapshot TICK OUT.png [WAIT_SECONDS] [--demo-fight]".into()
+        );
     };
     let tick: u32 = tick.parse().map_err(|_| format!("TICK must be a number, got `{tick}`"))?;
     // The demo runs in real time; wait until well past the freeze tick.
-    let wait = args.get(2).cloned().unwrap_or_else(|| (u64::from(tick) / 60 + 4).to_string());
+    let wait =
+        args.get(2).map_or_else(|| (u64::from(tick) / 60 + 4).to_string(), |w| w.to_string());
     step(&format!("building the demo ROM frozen at tick {tick}"))?;
     let mut cmd = Command::new("cargo");
     cmd.current_dir("platforms/gba")
         .args(["build", "--release", "--features", "replay-input"])
-        .env("ISLET_FREEZE_TICK", tick.to_string());
+        .env("ISLET_FREEZE_TICK", tick.to_string())
+        .env("ISLET_DEMO", demo);
     for var in
         ["RUSTUP_TOOLCHAIN", "CARGO", "RUSTC", "RUSTDOC", "RUSTC_WRAPPER", "CARGO_TARGET_DIR"]
     {
@@ -338,7 +360,14 @@ fn gba_snapshot(args: &[String]) -> Result {
     run(Command::new("agb-gbafix")
         .arg(format!("platforms/gba/target/{GBA_TARGET}/release/islet-gba"))
         .args(["-o", rom]))?;
-    run(Command::new("python3").args(["-I", "tools/gba_snapshot.py", rom, out, "--wait", &wait]))
+    run(Command::new("python3").args([
+        "-I",
+        "tools/gba_snapshot.py",
+        rom,
+        out.as_str(),
+        "--wait",
+        &wait,
+    ]))
 }
 
 fn dist() -> Result {

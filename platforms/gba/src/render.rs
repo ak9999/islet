@@ -108,7 +108,9 @@ impl Renderer {
         self.playfield.set_scroll_pos(scroll);
         let bg = self.playfield.show(frame);
 
-        for s in view.sprites {
+        // The core lists sprites back to front; the GBA draws lower OAM slots
+        // on top, so show them front to back.
+        for s in view.sprites.iter().rev() {
             let Some(sprite) =
                 gfx::SPRITES.get(usize::from(s.id.0)).and_then(|f| f.get(usize::from(s.frame)))
             else {

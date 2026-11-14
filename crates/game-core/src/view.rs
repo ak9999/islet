@@ -61,6 +61,8 @@ pub struct HudState {
     pub health: u8,
     /// Maximum health in half-hearts.
     pub max_health: u8,
+    /// Gems collected.
+    pub gems: u16,
 }
 
 /// Everything a frontend needs to draw one frame.

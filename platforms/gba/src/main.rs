@@ -49,23 +49,32 @@ fn read_buttons(input: &ButtonController) -> Buttons {
     Buttons(bits)
 }
 
-/// With `--features replay-check`: play the golden M1 replay at boot and log
-/// the hash, to prove the GBA simulates exactly like desktop and the tests.
+/// With `--features replay-check`: play every golden replay at boot and log
+/// its hash, to prove the GBA simulates exactly like desktop and the tests.
 #[cfg(feature = "replay-check")]
 fn replay_check() {
-    let text = include_str!("../../../crates/game-core/tests/replays/m1_walk.replay");
-    let mut game = match game_core::replay::new_game(text, 0) {
-        Ok(g) => g,
-        Err(e) => {
-            agb::println!("replay-check: {}", e);
-            return;
+    const REPLAYS: [(&str, &str); 3] = [
+        ("m1_walk", include_str!("../../../crates/game-core/tests/replays/m1_walk.replay")),
+        ("m3_tour", include_str!("../../../crates/game-core/tests/replays/m3_tour.replay")),
+        ("m5_fight", include_str!("../../../crates/game-core/tests/replays/m5_fight.replay")),
+    ];
+    for (name, text) in REPLAYS {
+        let mut game = match game_core::replay::new_game(text, 0) {
+            Ok(g) => g,
+            Err(e) => {
+                agb::println!("replay-check {}: {}", name, e);
+                continue;
+            }
+        };
+        match game_core::replay::play(&mut game, text) {
+            Ok(ticks) => agb::println!(
+                "replay-check {}: {} ticks, state hash 0x{:08x}",
+                name,
+                ticks,
+                game.state_hash()
+            ),
+            Err(e) => agb::println!("replay-check {}: {}", name, e),
         }
-    };
-    match game_core::replay::play(&mut game, text) {
-        Ok(ticks) => {
-            agb::println!("replay-check: {} ticks, state hash 0x{:08x}", ticks, game.state_hash())
-        }
-        Err(e) => agb::println!("replay-check: {}", e),
     }
 }
 
@@ -114,8 +123,8 @@ fn main(mut gba: agb::Gba) -> ! {
     }
 }
 
-/// With `--features replay-input`: the game is driven by the embedded M3
-/// tour replay instead of the buttons (a demo, and a way to reach exact
+/// With `--features replay-input`: the game is driven by an embedded golden
+/// replay (the M3 tour, or the M5 fight with `ISLET_DEMO=fight`) instead of the buttons (a demo, and a way to reach exact
 /// moments for `tools/gba_snapshot.py`). If `ISLET_FREEZE_TICK` was set at
 /// build time, the game stops at that tick (rendering continues) and logs
 /// the background scroll offset.
@@ -124,7 +133,13 @@ mod demo {
     use game_core::replay::runs;
     use game_core::{Buttons, Game};
 
-    const TEXT: &str = include_str!("../../../crates/game-core/tests/replays/m3_tour.replay");
+    const TOUR: &str = include_str!("../../../crates/game-core/tests/replays/m3_tour.replay");
+    const FIGHT: &str = include_str!("../../../crates/game-core/tests/replays/m5_fight.replay");
+    /// Which replay to play: `ISLET_DEMO=fight` at build time, else the tour.
+    const TEXT: &str = match option_env!("ISLET_DEMO") {
+        Some(d) if d.len() == 5 && d.as_bytes()[0] == b'f' => FIGHT,
+        _ => TOUR,
+    };
 
     pub struct Demo {
         runs: game_core::replay::Runs<'static>,

@@ -679,9 +679,15 @@ fn gen_maps_rs(maps: &[crate::maps::MapOut], start: (usize, usize)) -> String {
 
 /// One `crate::Thing` literal (things are added in later milestones).
 fn gen_thing(t: &crate::maps::ThingOut) -> String {
+    let (kind, a, b) = crate::maps::thing_code(t).unwrap_or((0, 0, 0));
+    let what: Vec<String> = t.props.iter().map(|(k, v)| format!("{k}={v}")).collect();
     format!(
-        "            crate::Thing {{ room: {}, x: {}, y: {}, kind: 0, a: 0, b: 0 }}, // {} {}",
-        t.room, t.x, t.y, t.kind, t.name
+        "            crate::Thing {{ room: {}, x: {}, y: {}, kind: {kind}, a: {a}, b: {b} }}, // {} {}",
+        t.room,
+        t.x,
+        t.y,
+        t.kind,
+        what.join(" ")
     )
 }
 

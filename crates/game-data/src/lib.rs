@@ -113,3 +113,20 @@ impl MapData {
         self.rooms.get((ry * i32::from(self.rooms_w) + rx) as usize)
     }
 }
+
+/// `Thing::kind` values and their parameters. The asset pipeline turns Tiled
+/// objects into these (see `tools/assetc/src/maps.rs`, `thing_code`).
+pub mod things {
+    /// An enemy; `a` = `enemy::*`.
+    pub const ENEMY: u8 = 1;
+
+    /// Enemy types (`Thing::a` when `kind == ENEMY`).
+    pub mod enemy {
+        /// Wanders randomly.
+        pub const SLIME: u16 = 0;
+        /// Charges when the player lines up with it.
+        pub const BEAST: u16 = 1;
+        /// Shoots rocks.
+        pub const OCTOPUS: u16 = 2;
+    }
+}

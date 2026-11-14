@@ -10,8 +10,8 @@ Generated from `assets/` and already checked against the GBA limits (15 colours 
 ```text
 metatiles: 50 used of 64 ids
 background palettes: 4 of 16
-sprites: 1 (8 animations)
-sprite palettes: 1 of 16
-maps: 3 (18 rooms)
-desktop atlas: 256×128
+sprites: 8 (23 animations)
+sprite palettes: 8 of 16
+maps: 4 (19 rooms)
+desktop atlas: 256×256
 ```

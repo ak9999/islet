@@ -17,6 +17,8 @@
 #![warn(missing_docs)]
 
 pub mod color;
+mod combat;
+pub mod entity;
 pub mod fx;
 pub mod hash;
 pub mod input;
@@ -31,6 +33,7 @@ pub use fx::Fx;
 pub use input::{Buttons, Input};
 pub use view::{BgLayer, FrameView, HudState, SpriteCmd, SpriteId};
 
+use entity::Entities;
 use game_data::maps;
 use player::{Dir, HITBOX, Player};
 use rng::Rng;
@@ -117,6 +120,11 @@ pub enum Mode {
         /// Ticks elapsed.
         t: u8,
     },
+    /// Out of hearts: a short pause, then respawn.
+    Dying {
+        /// Ticks elapsed.
+        t: u8,
+    },
 }
 
 /// The entire game state. Everything lives inline (fixed size, no heap), so
@@ -138,6 +146,12 @@ pub struct Game {
     on_warp: bool,
     player: Player,
     hud: HudState,
+    /// Enemies, projectiles, pickups and effects in the current room.
+    entities: Entities,
+    /// Where to come back after dying: the last spawn used (map, spawn).
+    respawn: (u8, u8),
+    /// No enemies spawn (used by the M3 tour test, `#! peaceful`).
+    peaceful: bool,
     /// Rebuilt at the end of every tick; `frame()` hands out a view of it.
     sprites: SpriteList,
 }
@@ -170,7 +184,10 @@ impl Game {
             prev_room: empty,
             on_warp: false,
             player: Player::new(0, 0),
-            hud: HudState { health: 6, max_health: 6 },
+            hud: HudState { health: 6, max_health: 6, gems: 0 },
+            entities: Entities::default(),
+            respawn: (map, spawn),
+            peaceful: false,
             sprites: SpriteList::new(),
         };
         g.enter_spawn(map, spawn);
@@ -194,6 +211,17 @@ impl Game {
             Mode::FadeOut { t, map, spawn } => Mode::FadeOut { t: t + 1, map, spawn },
             Mode::FadeIn { t } if t + 1 >= FADE_TICKS => Mode::Play,
             Mode::FadeIn { t } => Mode::FadeIn { t: t + 1 },
+            Mode::Dying { t } if t + 1 >= combat::DYING_TICKS => {
+                self.hud.health = self.hud.max_health;
+                let (map, spawn) = self.respawn;
+                self.enter_spawn(map, spawn);
+                Mode::FadeIn { t: 0 }
+            }
+            Mode::Dying { t } => {
+                // Spin around while falling over.
+                self.player.facing = Dir::from_u8([0, 3, 1, 2][usize::from((t >> 3) & 3)]);
+                Mode::Dying { t: t + 1 }
+            }
         };
         self.build_sprites();
     }
@@ -224,12 +252,39 @@ impl Game {
         self.load_room();
         self.player = Player::new_facing(sp.x.into(), sp.y.into(), Dir::from_u8(sp.facing));
         self.on_warp = self.warp_under_player().is_some();
+        self.respawn = (map, spawn);
+        self.spawn_room_entities();
+    }
+
+    /// Clear the entity list and spawn the current room's enemies, as in
+    /// Link's Awakening (enemies come back each time you enter a room).
+    fn spawn_room_entities(&mut self) {
+        self.entities.clear();
+        if self.peaceful {
+            return;
+        }
+        let room = self.room_index();
+        if let Some(md) = self.map_data() {
+            self.entities.spawn_from_map(md, room);
+        }
+    }
+
+    /// Turn enemies off (or back on, from the next room). For tests that are
+    /// about exploring, not fighting.
+    pub fn set_peaceful(&mut self, peaceful: bool) {
+        self.peaceful = peaceful;
+        if peaceful {
+            self.entities.clear();
+        }
     }
 
     fn tick_play(&mut self) -> Mode {
         let Some(map) = self.map_data() else { return Mode::Play };
         let area = Area { room: &self.room, map, rx: self.rx.into(), ry: self.ry.into() };
         self.player.update(&self.input, &area);
+        if let Some(mode) = self.combat() {
+            return mode;
+        }
         if let Some(s) = self.start_scroll() {
             return Mode::Scroll(s);
         }
@@ -262,6 +317,9 @@ impl Game {
         self.prev_room = self.room.clone();
         (self.rx, self.ry) = (nx as u8, ny as u8);
         self.load_room();
+        // Enemies vanish during the scroll; the new room's appear after it.
+        self.entities.clear();
+        self.player.swing = 0;
 
         // Same spot in new-room coordinates, then just inside the edge.
         let from = (
@@ -292,6 +350,7 @@ impl Game {
         self.player.animate_walk();
         if s.t >= s.frames() {
             self.on_warp = self.warp_under_player().is_some();
+            self.spawn_room_entities();
             Mode::Play
         } else {
             Mode::Scroll(s)
@@ -373,6 +432,16 @@ impl Game {
         &self.room
     }
 
+    /// The entities in the current room (read-only).
+    pub const fn entities(&self) -> &Entities {
+        &self.entities
+    }
+
+    /// HUD values (health, gems).
+    pub const fn hud(&self) -> HudState {
+        self.hud
+    }
+
     /// What the game is doing (playing, scrolling, fading).
     pub const fn mode(&self) -> Mode {
         self.mode
@@ -415,6 +484,31 @@ impl Game {
                 h.u8(3);
                 h.u8(t);
             }
+            Mode::Dying { t } => {
+                h.u8(4);
+                h.u8(t);
+            }
+        }
+        h.u8(u8::from(self.peaceful));
+        h.u8(self.respawn.0);
+        h.u8(self.respawn.1);
+        h.u16(self.hud.gems);
+        let p = &self.player;
+        for v in [p.swing, u8::from(p.shield), p.iframes, p.kb, p.kb_dir as u8] {
+            h.u8(v);
+        }
+        for e in &self.entities.slots {
+            h.u8(e.kind as u8);
+            h.i32(e.x.raw());
+            h.i32(e.y.raw());
+            for v in [e.dir as u8, e.hp as u8, e.state, e.hurt, e.kb, e.kb_dir as u8, e.drop as u8]
+            {
+                h.u8(v);
+            }
+            h.u16(e.timer);
+            h.u16(e.anim.id);
+            h.u8(e.anim.step);
+            h.u8(e.anim.ticks);
         }
         h.u8(self.map);
         h.u8(self.rx);
@@ -436,19 +530,56 @@ impl Game {
         h.finish()
     }
 
+    /// Rebuild the sprite list, sorted by the bottom edge so things lower on
+    /// the screen are drawn in front (top-down depth).
     fn build_sprites(&mut self) {
-        self.sprites.clear();
         let (ox, oy) = self.room_origin();
+        let mut list: [(i32, SpriteCmd); view::MAX_SPRITES] =
+            [(0, SpriteCmd::default()); view::MAX_SPRITES];
+        let mut n = 0;
+        let mut add = |sheet: u16, frame: u8, x: i32, y: i32, h: i32| {
+            if let Some(slot) = list.get_mut(n) {
+                let cmd = SpriteCmd {
+                    id: SpriteId(sheet),
+                    frame,
+                    x: clamp_i16(x + ox),
+                    y: clamp_i16(y + oy),
+                    flip_x: false,
+                    priority: 1,
+                    palette: 0,
+                };
+                *slot = (y + h, cmd);
+                n += 1;
+            }
+        };
         let p = &self.player;
-        self.sprites.push(SpriteCmd {
-            id: SpriteId::PLAYER,
-            frame: p.anim().frame(),
-            x: clamp_i16(p.x.floor() + ox),
-            y: clamp_i16(p.y.floor() + oy),
-            flip_x: false,
-            priority: 1,
-            palette: 0,
-        });
+        let (px, py) = (p.x.floor(), p.y.floor());
+        if p.visible() {
+            add(SpriteId::PLAYER.0, p.anim().frame(), px, py, 16);
+        }
+        if let Some(sw) = p.sword() {
+            add(game_data::sprites::SWORD, sw.frame, px + sw.dx, py + sw.dy, 16);
+        }
+        let scrolling = matches!(self.mode, Mode::Scroll(_));
+        for e in self.entities.slots.iter().filter(|_| !scrolling) {
+            if let Some((sheet, frame)) = e.sprite() {
+                let size = if e.kind == entity::Kind::Puff { 32 } else { 16 };
+                add(sheet, frame, e.x.floor(), e.y.floor(), size);
+            }
+        }
+        // Insertion sort: at most 64 items, already nearly sorted each frame.
+        let list = &mut list[..n];
+        for i in 1..list.len() {
+            let mut j = i;
+            while j > 0 && list[j - 1].0 > list[j].0 {
+                list.swap(j - 1, j);
+                j -= 1;
+            }
+        }
+        self.sprites.clear();
+        for (_, cmd) in list.iter() {
+            self.sprites.push(*cmd);
+        }
     }
 }
 

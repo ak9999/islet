@@ -10,6 +10,14 @@ boy = "vendor/ninja_adventure/Actor/Character/Boy/SpriteSheet.png"
 house = "vendor/ninja_adventure/Backgrounds/Tilesets/TilesetHouse.png"
 ifloor = "vendor/ninja_adventure/Backgrounds/Tilesets/Interior/TilesetInteriorFloor.png"
 iwall = "vendor/ninja_adventure/Backgrounds/Tilesets/Interior/TilesetWallSimple.png"
+slime = "vendor/ninja_adventure/Actor/Monster/Slime/Slime.png"
+beast = "vendor/ninja_adventure/Actor/Monster/Beast/Beast.png"
+octopus = "vendor/ninja_adventure/Actor/Monster/Octopus/SpriteSheet.png"
+rock = "vendor/ninja_adventure/FX/Projectile/SpriteSheetRock.png"
+sword = "vendor/ninja_adventure/Items/Weapons/Sword/Sprite.png"
+iconheart = "vendor/ninja_adventure/Ui/Receptacle/IconHeart.png"
+gem = "vendor/ninja_adventure/Items/Resource/GemGreen.png"
+smoke = "vendor/ninja_adventure/FX/Smoke/Smoke/SpriteSheet.png"
 
 # ------------------------------------------------------------------ overworld
 [[image]]
@@ -275,3 +283,59 @@ layers = ["ifloor 1 1", "iwall 8 4"]
 pos = [0, 1]
 note = "WALL_BR"
 layers = ["ifloor 1 1", "iwall 9 4"]
+
+# ------------------------------------------------------------------- combat
+[[image]]
+out = "src/sprites/slime.png"
+copy = ["slime", 0, 0, 64, 64]
+
+[[image]]
+out = "src/sprites/beast.png"
+copy = ["beast", 0, 0, 64, 64]
+
+[[image]]
+out = "src/sprites/octopus.png"
+copy = ["octopus", 0, 0, 64, 64]
+
+[[image]]
+out = "src/sprites/rock.png"
+copy = ["rock", 0, 0, 64, 16]
+
+[[image]]
+out = "src/sprites/puff.png"
+copy = ["smoke", 0, 0, 192, 32]
+
+# The sword, pointing up / right / down / left (frames 0-3). The source is
+# 6×17; the bottom pixel row is dropped to fit a 16×16 frame.
+[[image]]
+out = "src/sprites/sword.png"
+grid = [4, 1]
+
+[[image.cell]]
+pos = [0, 0]
+layers = ["sword px 0 0 6 16 at 5 0"]
+
+[[image.cell]]
+pos = [1, 0]
+layers = ["sword px 0 0 6 16 at 0 5 rot90"]
+
+[[image.cell]]
+pos = [2, 0]
+layers = ["sword px 0 0 6 16 at 5 0 rot180"]
+
+[[image.cell]]
+pos = [3, 0]
+layers = ["sword px 0 0 6 16 at 0 5 rot270"]
+
+# Pickups: heart (frame 0) and gem (frame 1).
+[[image]]
+out = "src/sprites/pickup.png"
+grid = [2, 1]
+
+[[image.cell]]
+pos = [0, 0]
+layers = ["iconheart px 0 0 14 12 at 1 2"]
+
+[[image.cell]]
+pos = [1, 0]
+layers = ["gem 0 0"]

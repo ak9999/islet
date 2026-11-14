@@ -244,3 +244,27 @@ gba-snapshot TICK out.png` gives an exact GBA picture to compare with desktop's
 `ISLET_SCREENSHOT_TICK`. Gotcha: Flatpak's `--filesystem=host` doesn't include
 `/tmp`, and if mGBA can't open the ROM its GDB server accepts connections but
 never answers. The tool grants the ROM's folder explicitly.
+
+## D-026 — Combat model (M5)
+
+- Entities: a fixed array of 32 `Copy` structs with a `Kind` enum (slime,
+  beast, octopus, rock, heart, gem, puff). Update copies a slot out, changes
+  it and writes it back, which keeps Rust's borrow rules simple. Enemies spawn
+  from the room's map objects every time the room is entered (as in Link's
+  Awakening) and vanish during scrolls.
+- Sword: 14-tick swing in two phases (side for 5 ticks, then front), a 90°
+  arc with generous hitboxes; no movement mid-swing; 1 damage per hit; enemies
+  are knocked back and can't be hit again for 20 ticks.
+- Shield: hold B. Facing is locked, and contact or rocks from the front are
+  blocked (enemies bounce off). There's no shield sprite in the art pack, so the
+  player shows the attack pose while guarding.
+- Player damage: half-hearts (slime/octopus/rock 1, beast 2), 48 invincibility
+  ticks (blinking), 10 ticks of knockback. At 0 health the player spins
+  for 90 ticks, then respawns at the last spawn used (game start or the last
+  warp) with full health. A game-over screen comes with M6's UI.
+- Drops: defeated enemies leave a puff, then a heart (25%), a gem (50%) or
+  nothing, chosen by the seeded RNG. Pickups vanish after 8 s.
+- Sprites are sorted by their bottom edge so lower things are drawn in front.
+  The GBA shows them in reverse order (lower OAM slots draw on top).
+- `#! peaceful` / `Game::set_peaceful`: no enemies, used by the M3 tour test
+  so exploring tests don't depend on surviving fights.

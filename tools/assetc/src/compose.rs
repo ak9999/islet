@@ -66,23 +66,24 @@ pub fn compose(
                         errs.push(format!("{ctx}: cell {:?} is defined twice", cell.pos));
                     }
                     for layer in &cell.layers {
-                        let parts: Vec<&str> = layer.split_whitespace().collect();
-                        let parsed = match parts.as_slice() {
-                            [name, x, y] => {
-                                x.parse::<u32>().ok().zip(y.parse::<u32>().ok()).map(|p| (*name, p))
-                            }
-                            _ => None,
-                        };
-                        let Some((name, (sx, sy))) = parsed else {
-                            errs.push(format!(
-                                "{ctx}: layer `{layer}` should be `<source> <cell x> <cell y>`"
-                            ));
-                            continue;
-                        };
-                        let Some(simg) = source(name, &mut errs) else { continue };
-                        match simg.crop(sx * METATILE, sy * METATILE, METATILE, METATILE) {
-                            Ok(piece) => img.draw_over(&piece, cx * METATILE, cy * METATILE),
+                        match parse_layer(layer) {
                             Err(e) => errs.push(format!("{ctx}: layer `{layer}`: {e}")),
+                            Ok(l) => {
+                                let Some(simg) = source(&l.source, &mut errs) else { continue };
+                                match simg.crop(l.rect[0], l.rect[1], l.rect[2], l.rect[3]) {
+                                    Ok(mut piece) => {
+                                        for _ in 0..l.quarter_turns {
+                                            piece = piece.rotate90();
+                                        }
+                                        img.draw_over(
+                                            &piece,
+                                            cx * METATILE + l.at[0],
+                                            cy * METATILE + l.at[1],
+                                        );
+                                    }
+                                    Err(e) => errs.push(format!("{ctx}: layer `{layer}`: {e}")),
+                                }
+                            }
                         }
                     }
                 }
@@ -98,4 +99,58 @@ pub fn compose(
         }
     }
     if errs.is_empty() { Ok(out) } else { Err(errs) }
+}
+
+/// One parsed layer: a rectangle of a source image, rotated, placed at an
+/// offset inside the output cell.
+struct Layer {
+    source: String,
+    rect: [u32; 4],
+    at: [u32; 2],
+    quarter_turns: u32,
+}
+
+/// Layer syntax:
+/// - `<source> <cell x> <cell y>`: a whole 16×16 cell of the source;
+/// - `<source> px <x> <y> <w> <h> [at <dx> <dy>] [rot90|rot180|rot270]`:
+///   any pixel rectangle, optionally rotated clockwise and offset.
+fn parse_layer(spec: &str) -> Result<Layer, String> {
+    let words: Vec<&str> = spec.split_whitespace().collect();
+    let num = |w: &str| w.parse::<u32>().map_err(|_| format!("`{w}` is not a number"));
+    match words.as_slice() {
+        [src, x, y] => {
+            let (x, y) = (num(x)?, num(y)?);
+            Ok(Layer {
+                source: (*src).to_owned(),
+                rect: [x * METATILE, y * METATILE, METATILE, METATILE],
+                at: [0, 0],
+                quarter_turns: 0,
+            })
+        }
+        [src, "px", x, y, w, h, rest @ ..] => {
+            let mut layer = Layer {
+                source: (*src).to_owned(),
+                rect: [num(x)?, num(y)?, num(w)?, num(h)?],
+                at: [0, 0],
+                quarter_turns: 0,
+            };
+            let mut it = rest.iter();
+            while let Some(word) = it.next() {
+                match *word {
+                    "at" => {
+                        let (Some(dx), Some(dy)) = (it.next(), it.next()) else {
+                            return Err("`at` needs two numbers".into());
+                        };
+                        layer.at = [num(dx)?, num(dy)?];
+                    }
+                    "rot90" => layer.quarter_turns = 1,
+                    "rot180" => layer.quarter_turns = 2,
+                    "rot270" => layer.quarter_turns = 3,
+                    other => return Err(format!("unknown word `{other}`")),
+                }
+            }
+            Ok(layer)
+        }
+        _ => Err("expected `<source> <cx> <cy>` or `<source> px X Y W H [at DX DY] [rotN]`".into()),
+    }
 }

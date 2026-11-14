@@ -3,23 +3,30 @@
 //! Sprite ids (`u16`), frame tables and animations.
 
 /// Number of sprite sheets.
-pub const COUNT: usize = 1;
+pub const COUNT: usize = 8;
 
 pub const PLAYER: u16 = 0;
+pub const SWORD: u16 = 1;
+pub const SLIME: u16 = 2;
+pub const BEAST: u16 = 3;
+pub const OCTOPUS: u16 = 4;
+pub const ROCK: u16 = 5;
+pub const PICKUP: u16 = 6;
+pub const PUFF: u16 = 7;
 
 /// Frames in each sheet.
-pub static FRAME_COUNTS: [u16; COUNT] = [28];
+pub static FRAME_COUNTS: [u16; COUNT] = [28, 4, 16, 16, 16, 4, 2, 6];
 
 /// Frame `[width, height]` of each sheet.
-pub static FRAME_SIZES: [[u8; 2]; COUNT] = [[16, 16]];
+pub static FRAME_SIZES: [[u8; 2]; COUNT] = [[16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [32, 32]];
 
 /// Sheet names.
-pub static NAMES: [&str; COUNT] = ["PLAYER"];
+pub static NAMES: [&str; COUNT] = ["PLAYER", "SWORD", "SLIME", "BEAST", "OCTOPUS", "ROCK", "PICKUP", "PUFF"];
 
 /// Animation ids (`u16`), named `<SPRITE>_<ANIMATION>`.
 pub mod anim {
     /// Number of animations.
-    pub const COUNT: usize = 8;
+    pub const COUNT: usize = 23;
     pub const PLAYER_IDLE_DOWN: u16 = 0;
     pub const PLAYER_IDLE_UP: u16 = 1;
     pub const PLAYER_IDLE_LEFT: u16 = 2;
@@ -28,6 +35,21 @@ pub mod anim {
     pub const PLAYER_WALK_UP: u16 = 5;
     pub const PLAYER_WALK_LEFT: u16 = 6;
     pub const PLAYER_WALK_RIGHT: u16 = 7;
+    pub const PLAYER_ATTACK_DOWN: u16 = 8;
+    pub const PLAYER_ATTACK_UP: u16 = 9;
+    pub const PLAYER_ATTACK_LEFT: u16 = 10;
+    pub const PLAYER_ATTACK_RIGHT: u16 = 11;
+    pub const SLIME_MOVE: u16 = 12;
+    pub const BEAST_WALK_DOWN: u16 = 13;
+    pub const BEAST_WALK_UP: u16 = 14;
+    pub const BEAST_WALK_LEFT: u16 = 15;
+    pub const BEAST_WALK_RIGHT: u16 = 16;
+    pub const OCTOPUS_WALK_DOWN: u16 = 17;
+    pub const OCTOPUS_WALK_UP: u16 = 18;
+    pub const OCTOPUS_WALK_LEFT: u16 = 19;
+    pub const OCTOPUS_WALK_RIGHT: u16 = 20;
+    pub const ROCK_SPIN: u16 = 21;
+    pub const PUFF_POOF: u16 = 22;
 }
 
 /// Animation table, indexed by `anim::*` ids.
@@ -40,4 +62,19 @@ pub static ANIMS: [crate::Anim; anim::COUNT] = [
     crate::Anim { sprite: 0, frames: &[1, 5, 9, 13], ticks: 8 }, // PLAYER_WALK_UP
     crate::Anim { sprite: 0, frames: &[2, 6, 10, 14], ticks: 8 }, // PLAYER_WALK_LEFT
     crate::Anim { sprite: 0, frames: &[3, 7, 11, 15], ticks: 8 }, // PLAYER_WALK_RIGHT
+    crate::Anim { sprite: 0, frames: &[16], ticks: 1 }, // PLAYER_ATTACK_DOWN
+    crate::Anim { sprite: 0, frames: &[17], ticks: 1 }, // PLAYER_ATTACK_UP
+    crate::Anim { sprite: 0, frames: &[18], ticks: 1 }, // PLAYER_ATTACK_LEFT
+    crate::Anim { sprite: 0, frames: &[19], ticks: 1 }, // PLAYER_ATTACK_RIGHT
+    crate::Anim { sprite: 2, frames: &[0, 1, 2, 3], ticks: 10 }, // SLIME_MOVE
+    crate::Anim { sprite: 3, frames: &[0, 4, 8, 12], ticks: 8 }, // BEAST_WALK_DOWN
+    crate::Anim { sprite: 3, frames: &[1, 5, 9, 13], ticks: 8 }, // BEAST_WALK_UP
+    crate::Anim { sprite: 3, frames: &[2, 6, 10, 14], ticks: 8 }, // BEAST_WALK_LEFT
+    crate::Anim { sprite: 3, frames: &[3, 7, 11, 15], ticks: 8 }, // BEAST_WALK_RIGHT
+    crate::Anim { sprite: 4, frames: &[0, 4, 8, 12], ticks: 10 }, // OCTOPUS_WALK_DOWN
+    crate::Anim { sprite: 4, frames: &[1, 5, 9, 13], ticks: 10 }, // OCTOPUS_WALK_UP
+    crate::Anim { sprite: 4, frames: &[2, 6, 10, 14], ticks: 10 }, // OCTOPUS_WALK_LEFT
+    crate::Anim { sprite: 4, frames: &[3, 7, 11, 15], ticks: 10 }, // OCTOPUS_WALK_RIGHT
+    crate::Anim { sprite: 5, frames: &[0, 1, 2, 3], ticks: 4 }, // ROCK_SPIN
+    crate::Anim { sprite: 7, frames: &[0, 1, 2, 3, 4, 5], ticks: 4 }, // PUFF_POOF
 ];

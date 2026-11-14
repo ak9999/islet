@@ -66,3 +66,26 @@ place HOUSE 20 10
 spawn START 24 14 down
 spawn HOUSE_DOOR 21 13 down
 warp 21 12 1 1 HOUSE ENTRANCE
+; enemies (M5), placed on each room's middle row (always walkable)
+thing enemy 3 4 type=slime
+thing enemy 11 4 type=slime
+thing enemy 26 4 type=beast
+thing enemy 33 4 type=octopus
+thing enemy 41 4 type=slime
+thing enemy 48 4 type=beast
+thing enemy 3 13 type=slime
+thing enemy 41 13 type=octopus
+thing enemy 48 13 type=beast
+thing enemy 56 13 type=slime
+thing enemy 3 22 type=octopus
+thing enemy 11 22 type=slime
+thing enemy 26 22 type=beast
+thing enemy 33 22 type=slime
+thing enemy 41 22 type=slime
+thing enemy 56 22 type=octopus
+thing enemy 11 31 type=beast
+thing enemy 18 31 type=octopus
+thing enemy 33 31 type=slime
+thing enemy 41 31 type=beast
+thing enemy 48 31 type=octopus
+thing enemy 56 31 type=octopus
