@@ -328,12 +328,24 @@ impl Game {
     /// What to draw this frame.
     pub fn frame(&self) -> FrameView<'_> {
         let (ox, oy) = self.room_origin();
-        let current = BgLayer { tiles: self.room.tiles(), x: clamp_i16(ox), y: clamp_i16(oy) };
+        let (mx, my) = (i16::from(self.rx) * ROOM_W as i16, i16::from(self.ry) * ROOM_H as i16);
+        let current = BgLayer {
+            tiles: self.room.tiles(),
+            x: clamp_i16(ox),
+            y: clamp_i16(oy),
+            map_x: mx,
+            map_y: my,
+        };
         let bg_layers = match self.mode {
             Mode::Scroll(s) => {
-                let (px, py) = (ox - i32::from(s.dx) * ROOM_PX_W, oy - i32::from(s.dy) * ROOM_PX_H);
-                let prev =
-                    BgLayer { tiles: self.prev_room.tiles(), x: clamp_i16(px), y: clamp_i16(py) };
+                let (dx, dy) = (i32::from(s.dx), i32::from(s.dy));
+                let prev = BgLayer {
+                    tiles: self.prev_room.tiles(),
+                    x: clamp_i16(ox - dx * ROOM_PX_W),
+                    y: clamp_i16(oy - dy * ROOM_PX_H),
+                    map_x: mx - i16::from(s.dx) * ROOM_W as i16,
+                    map_y: my - i16::from(s.dy) * ROOM_H as i16,
+                };
                 [Some(prev), Some(current)]
             }
             _ => [Some(current), None],

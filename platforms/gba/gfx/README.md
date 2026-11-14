@@ -3,8 +3,9 @@
 
 Generated from `assets/` and already checked against the GBA limits (15 colours per 8×8 block, at most 16 palettes). Colours are snapped to the GBA's 15-bit colour.
 
-- `bg_tiles.png`: every metatile in id order, 16 per row (256 px wide). Metatile `m` is at `((m % 16) * 16, (m / 16) * 16)`, so it is made of four 8×8 hardware tiles.
-- `sprites/<name>.png`: each sprite sheet; frames are numbered row by row.
+- `bg_tiles.4bpp`: every metatile as four 8×8 tiles in GBA 4bpp format; metatile `m` is tiles `4m..4m+4` (top-left, top-right, bottom-left, bottom-right).
+- `sprites.4bpp`: every sprite frame, tiles row by row (1D mapping).
+- `../src/generated/gfx.rs`: palettes and agb `TileSet`/`Sprite` wrappers for the data.
 
 ```text
 metatiles: 50 used of 64 ids

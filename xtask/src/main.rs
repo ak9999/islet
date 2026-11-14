@@ -27,6 +27,9 @@ commands:
   gba              build the GBA ROM into dist/islet.gba
   gba-run          build the GBA ROM and open it in mGBA
   gba-replay       play the golden replay in mGBA and compare its state hash
+  gba-snapshot TICK OUT.png [WAIT_SECONDS]
+                   run the M3 tour on the GBA (in mGBA), freeze at TICK and
+                   save the screen rebuilt from video memory (tools/gba_snapshot.py)
   dist             build every release artifact that can be made on Linux
 ";
 
@@ -57,6 +60,7 @@ fn main() -> ExitCode {
         "gba" => gba().map(|_| ()),
         "gba-run" => gba_run(),
         "gba-replay" => gba_replay(),
+        "gba-snapshot" => gba_snapshot(rest),
         "dist" => dist(),
         "help" | "-h" | "--help" => {
             print!("{HELP}");
@@ -310,6 +314,31 @@ fn gba_replay() -> Result {
     } else {
         Err(format!("GBA hash differs from the golden hash {expected}"))
     }
+}
+
+fn gba_snapshot(args: &[String]) -> Result {
+    let (Some(tick), Some(out)) = (args.first(), args.get(1)) else {
+        return Err("usage: cargo xtask gba-snapshot TICK OUT.png [WAIT_SECONDS]".into());
+    };
+    let tick: u32 = tick.parse().map_err(|_| format!("TICK must be a number, got `{tick}`"))?;
+    // The demo runs in real time; wait until well past the freeze tick.
+    let wait = args.get(2).cloned().unwrap_or_else(|| (u64::from(tick) / 60 + 4).to_string());
+    step(&format!("building the demo ROM frozen at tick {tick}"))?;
+    let mut cmd = Command::new("cargo");
+    cmd.current_dir("platforms/gba")
+        .args(["build", "--release", "--features", "replay-input"])
+        .env("ISLET_FREEZE_TICK", tick.to_string());
+    for var in
+        ["RUSTUP_TOOLCHAIN", "CARGO", "RUSTC", "RUSTDOC", "RUSTC_WRAPPER", "CARGO_TARGET_DIR"]
+    {
+        cmd.env_remove(var);
+    }
+    run(&mut cmd)?;
+    let rom = "target/gba-snapshot.gba";
+    run(Command::new("agb-gbafix")
+        .arg(format!("platforms/gba/target/{GBA_TARGET}/release/islet-gba"))
+        .args(["-o", rom]))?;
+    run(Command::new("python3").args(["-I", "tools/gba_snapshot.py", rom, out, "--wait", &wait]))
 }
 
 fn dist() -> Result {

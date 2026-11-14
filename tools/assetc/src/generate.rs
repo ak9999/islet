@@ -40,6 +40,7 @@ pub const GAME_DATA_DIR: &str = "crates/game-data/src/generated";
 pub const DESKTOP_ATLAS_PNG: &str = "platforms/desktop/assets/atlas.png";
 pub const DESKTOP_ATLAS_RS: &str = "platforms/desktop/src/generated/atlas.rs";
 pub const GBA_GFX_DIR: &str = "platforms/gba/gfx";
+pub const GBA_GFX_RS: &str = "platforms/gba/src/generated/gfx.rs";
 /// Tiled tilesets (generated from the manifest) live here.
 pub const TILED_TILESET_DIR: &str = "assets/maps/tilesets";
 
@@ -58,19 +59,20 @@ struct TilesetInfo {
     base: u32,
 }
 
-struct Tile {
-    name: String,
-    solid: bool,
-    used: bool,
+pub(crate) struct Tile {
+    pub(crate) name: String,
+    pub(crate) solid: bool,
+    pub(crate) used: bool,
     /// 16×16, already snapped to GBA colours.
-    img: Image,
+    pub(crate) img: Image,
 }
 
-struct SpriteOut {
-    name: String,
-    frame: [u32; 2],
-    sheet: Image,
-    frames: Vec<Image>,
+pub(crate) struct SpriteOut {
+    pub(crate) name: String,
+    pub(crate) frame: [u32; 2],
+    pub(crate) frames: Vec<Image>,
+    /// Sprite palette group.
+    pub(crate) palette: String,
 }
 
 struct AnimOut {
@@ -92,8 +94,8 @@ pub fn is_const_name(s: &str) -> bool {
 pub fn generate(m: &Manifest, src: &dyn ImageSource) -> Result<Outputs, Vec<String>> {
     let mut errs = Vec::new();
     let (tiles, tilesets) = load_tiles(m, src, &mut errs);
-    let bg_palettes = check_bg_palettes(&tiles, &mut errs);
-    let (sprites, anims, sprite_palettes) = load_sprites(m, src, &mut errs);
+    let bg_packing = check_bg_palettes(&tiles, &mut errs);
+    let (sprites, anims, sprite_groups) = load_sprites(m, src, &mut errs);
     let maps = load_maps(m, src, &tiles, &tilesets, &mut errs);
     let start = resolve_start(m, &maps, &mut errs);
     if !errs.is_empty() {
@@ -124,11 +126,15 @@ pub fn generate(m: &Manifest, src: &dyn ImageSource) -> Result<Outputs, Vec<Stri
     put(DESKTOP_ATLAS_RS.into(), gen_atlas_rs(&atlas).into_bytes());
 
     // GBA graphics (consumed by the GBA frontend in M4)
-    let bg = tiles_sheet(&tiles);
-    put(format!("{GBA_GFX_DIR}/bg_tiles.png"), bg.encode_png());
-    for s in &sprites {
-        put(format!("{GBA_GFX_DIR}/sprites/{}.png", s.name.to_lowercase()), s.sheet.encode_png());
+    let empty_packing = gba::Packing { palettes: Vec::new(), assignment: Vec::new() };
+    let packing = bg_packing.as_ref().unwrap_or(&empty_packing);
+    for (path, bytes) in
+        crate::gba_out::emit(&tiles, packing, &sprites, &sprite_groups, GBA_GFX_DIR, GBA_GFX_RS)
+    {
+        put(path, bytes);
     }
+    let bg_palettes = packing.palettes.len();
+    let sprite_palettes = sprite_groups.len();
 
     let used = tiles.iter().filter(|t| t.used).count();
     let mut summary = String::new();
@@ -289,7 +295,7 @@ fn resolve_start(
     })
 }
 
-fn check_bg_palettes(tiles: &[Tile], errs: &mut Vec<String>) -> usize {
+fn check_bg_palettes(tiles: &[Tile], errs: &mut Vec<String>) -> Option<gba::Packing> {
     let sets: Vec<BTreeSet<u16>> = tiles
         .iter()
         .filter(|t| t.used)
@@ -298,12 +304,12 @@ fn check_bg_palettes(tiles: &[Tile], errs: &mut Vec<String>) -> usize {
         })
         .collect();
     match gba::pack_palettes(&sets) {
-        Ok(p) => p.palettes.len(),
+        Ok(p) => Some(p),
         // Per-tile overflows were already reported by name above.
-        Err(_) if sets.iter().any(|s| s.len() > gba::COLOURS_PER_PALETTE) => 0,
+        Err(_) if sets.iter().any(|s| s.len() > gba::COLOURS_PER_PALETTE) => None,
         Err(e) => {
             errs.push(format!("background tiles: {e}"));
-            0
+            None
         }
     }
 }
@@ -312,7 +318,7 @@ fn load_sprites(
     m: &Manifest,
     src: &dyn ImageSource,
     errs: &mut Vec<String>,
-) -> (Vec<SpriteOut>, Vec<AnimOut>, usize) {
+) -> (Vec<SpriteOut>, Vec<AnimOut>, BTreeMap<String, BTreeSet<u16>>) {
     let mut sprites = Vec::new();
     let mut anims = Vec::new();
     let mut groups: BTreeMap<String, BTreeSet<u16>> = BTreeMap::new();
@@ -352,7 +358,7 @@ fn load_sprites(
             errs.push(format!("{ctx}: pixel ({x},{y}) is semi-transparent"));
         }
         let group = s.palette.clone().unwrap_or_else(|| s.name.clone());
-        groups.entry(group).or_default().extend(gba::colours_in(&img, 0, 0, img.w, img.h));
+        groups.entry(group.clone()).or_default().extend(gba::colours_in(&img, 0, 0, img.w, img.h));
 
         let sheet = img.to_gba_colours();
         let (cols, rows) = (img.w / fw, img.h / fh);
@@ -392,7 +398,7 @@ fn load_sprites(
                 ticks: a.ticks,
             });
         }
-        sprites.push(SpriteOut { name: s.name.clone(), frame: s.frame, sheet, frames });
+        sprites.push(SpriteOut { name: s.name.clone(), frame: s.frame, frames, palette: group });
     }
 
     for (g, colours) in &groups {
@@ -407,7 +413,7 @@ fn load_sprites(
     if groups.len() > gba::MAX_PALETTES {
         errs.push(format!("{} sprite palettes; the GBA has {}", groups.len(), gba::MAX_PALETTES));
     }
-    (sprites, anims, groups.len())
+    (sprites, anims, groups)
 }
 
 // ------------------------------------------------------------ atlas / sheets
@@ -454,16 +460,6 @@ fn build_atlas(tiles: &[Tile], sprites: &[SpriteOut]) -> Atlas {
         image.draw_over(f, r[0], r[1]);
     }
     Atlas { image, tile_rects, first_frame, frame_rects }
-}
-
-/// All metatiles in id order, 16 per row (for the GBA background importer).
-fn tiles_sheet(tiles: &[Tile]) -> Image {
-    let rows = (tiles.len() as u32).div_ceil(TILES_PER_ROW).max(1);
-    let mut img = Image::new(ATLAS_W, rows * METATILE);
-    for (i, t) in (0u32..).zip(tiles) {
-        img.draw_over(&t.img, (i % TILES_PER_ROW) * METATILE, (i / TILES_PER_ROW) * METATILE);
-    }
-    img
 }
 
 // ------------------------------------------------------------- Rust source
@@ -596,9 +592,10 @@ fn gen_gba_readme(summary: &str) -> String {
          Generated from `assets/` and already checked against the GBA limits (15 colours \
          per 8×8 block, at most 16 palettes). Colours are snapped to the GBA's 15-bit colour.\n\
          \n\
-         - `bg_tiles.png`: every metatile in id order, 16 per row (256 px wide). Metatile `m` is \
-         at `((m % 16) * 16, (m / 16) * 16)`, so it is made of four 8×8 hardware tiles.\n\
-         - `sprites/<name>.png`: each sprite sheet; frames are numbered row by row.\n\
+         - `bg_tiles.4bpp`: every metatile as four 8×8 tiles in GBA 4bpp format; metatile `m` is \
+         tiles `4m..4m+4` (top-left, top-right, bottom-left, bottom-right).\n\
+         - `sprites.4bpp`: every sprite frame, tiles row by row (1D mapping).\n\
+         - `../src/generated/gfx.rs`: palettes and agb `TileSet`/`Sprite` wrappers for the data.\n\
          \n\
          ```text\n{summary}```\n"
     )

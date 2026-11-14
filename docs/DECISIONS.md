@@ -208,3 +208,39 @@ into the house and back") with a path-finding autopilot instead of a hand
 written route, so map edits don't break it as long as everything stays
 reachable. `RECORD_TOUR=1` saves its inputs as `m3_tour.replay`, a golden
 replay you can also watch on desktop.
+
+## D-023 — GBA graphics as raw data from assetc (M4; resolves D-018)
+
+assetc emits GBA 4bpp tile data (`platforms/gba/gfx/*.4bpp`) and
+`platforms/gba/src/generated/gfx.rs` (palettes, an agb `TileSet`, `Sprite`
+statics), built from its own validated palette packing. agb's import macros
+aren't used: they run their own palette optimiser, and sprites would need one
+PNG per frame or Aseprite files. The generated file has the GBA crate's only
+`unsafe` (agb's `TileSet::new`/`Sprite::new` require aligned data, which the
+`#[repr(align(4))]` wrapper guarantees).
+
+## D-024 — GBA renderer design (M4)
+
+- Rooms go into one 64×64-tile background (32×32 metatiles, wrapping). Each
+  room sits at its own position in the map (`BgLayer.map_x/map_y` from core),
+  so a scroll only writes the incoming room once and never rewrites the old one.
+- A per-cell cache skips unchanged metatiles. Cells on screen are written
+  immediately; off-screen ones at most 16 per frame (agb's `set_tile` costs
+  about 0.6 scanlines). Worst frame over the whole M3 tour: about 100 of 228
+  scanlines, except the very first frame of the game (165, drawn before
+  anything is visible).
+- Window 0 limits the playfield and sprites to y ≥ 16 (the HUD strip). Fades use
+  the blend unit's darken effect.
+- The GBA doesn't draw a HUD yet (desktop shows placeholder hearts); the HUD
+  for both platforms is M6.
+
+## D-025 — Verifying GBA output without a screen grab (M4)
+
+`tools/gba_snapshot.py` (Python standard library only) runs mGBA with its
+GDB server, pauses it, reads VRAM, palettes, OAM and display registers, and
+rebuilds the screen as a PNG. Combined with the `replay-input` feature (the
+M3 tour drives the game, `ISLET_FREEZE_TICK` stops it at a tick), `cargo xtask
+gba-snapshot TICK out.png` gives an exact GBA picture to compare with desktop's
+`ISLET_SCREENSHOT_TICK`. Gotcha: Flatpak's `--filesystem=host` doesn't include
+`/tmp`, and if mGBA can't open the ROM its GDB server accepts connections but
+never answers. The tool grants the ROM's folder explicitly.

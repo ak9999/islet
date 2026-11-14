@@ -18,6 +18,10 @@ game-data = { path = "../../crates/game-data" }
 [features]
 # Play the golden replay at boot and log its state hash (determinism check).
 replay-check = []
+# Log how much of each frame the game uses (scanlines), every second.
+perf = []
+# Drive the game from the embedded M3 tour replay (demo / snapshots).
+replay-input = []
 
 [profile.dev]
 opt-level = 3

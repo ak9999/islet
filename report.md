@@ -105,3 +105,15 @@ Fixed-point maths (`Fx`), button input (`Buttons`), `FrameView`, and a player bo
 - **Watch the acceptance run:** `ISLET_REPLAY=crates/game-core/tests/replays/m3_tour.replay cargo xtask run`. It visits all 16 rooms and goes in and out of the house. The route comes from an autopilot test that finds its own paths, so it keeps working when maps change.
 - **Maps are Tiled files** (`assets/maps/*.tmj`), with the layer and object conventions in `docs/DESIGN.md`. Tiled isn't installed (no new installs), so I drafted the maps as ASCII and converted them with `tools/mapdraft.py`. They'll open in Tiled whenever you install it.
 - **GBA:** still a blue screen. Drawing these maps there is the next milestone (M4); the GBA still computes identical movement.
+
+---
+
+# Milestone 4 report: GBA canary
+
+**Status: done.** The GBA version now draws the game: real tiles, the animated hero, scrolling between rooms, and fades into the house.
+
+- **Try it:** `cargo xtask gba-run`, or open `dist/islet.gba` in mGBA. Arrow keys plus mGBA's button mapping control the hero.
+- **Same game, bit for bit:** the 72-second acceptance tour (all 16 rooms, into the house and out) ends in exactly the same state on the GBA as on PC.
+- **Fast enough:** the busiest frame uses about 100 of the 228 scanlines the GBA has per frame.
+- **Checked without looking:** I can't screenshot mGBA here, so `cargo xtask gba-snapshot TICK out.png` reads the GBA's video memory through mGBA's debugger and rebuilds the picture. GBA and desktop images match tile for tile.
+- **Not yet:** the GBA has no HUD (hearts); that comes with the UI milestone (M6) for both platforms.

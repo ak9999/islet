@@ -165,3 +165,27 @@
 **Deferred / open**
 - Tiled isn't installed (no new installs). The maps are Tiled-format and
   will open once the human installs Tiled.
+
+## M4 — GBA canary (2026-11-14)
+
+**Done**
+- assetc emits raw GBA graphics (4bpp tiles, palettes, agb wrappers).
+- GBA frontend renders `FrameView`: rooms on a 64×64 background with a
+  per-cell cache and a write budget, sprites as hardware objects, scroll
+  transitions through the scroll registers, a window for the HUD strip, and
+  fades through the blend unit. Buttons map one-to-one (same bit order).
+- GBA features: `replay-input` (M3 tour as a demo, `ISLET_FREEZE_TICK`),
+  `perf` (scanline usage log).
+- `tools/gba_snapshot.py` and `cargo xtask gba-snapshot`.
+
+**Verified**
+- The whole M3 tour (16 rooms, house and back) runs on the GBA and ends on
+  the golden hash 0xabfe6dea, identical to desktop and the tests.
+- Full speed: the worst frame during the tour is about 100 of 228 scanlines
+  (the first frame of the game is 165).
+- GBA screens rebuilt from video memory match desktop screenshots tile for tile
+  at a horizontal scroll (tick 150), a vertical scroll (tick 352) and inside the
+  house (tick 4281). No visual corruption.
+
+**Deferred / open**
+- No HUD on the GBA yet (M6 does both platforms).

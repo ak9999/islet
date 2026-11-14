@@ -3,6 +3,7 @@
 
 pub mod compose;
 pub mod gba;
+pub mod gba_out;
 pub mod generate;
 pub mod image;
 pub mod manifest;

@@ -45,6 +45,13 @@ pub struct BgLayer<'a> {
     pub x: i16,
     /// Screen y of the room's top-left corner.
     pub y: i16,
+    /// The room's position within its map, in metatiles (room x × 15,
+    /// room y × 9). Renderers that keep one big wrapping tilemap (the GBA)
+    /// use it to give every room a stable place, so a scroll only writes the
+    /// newly visible room once.
+    pub map_x: i16,
+    /// See `map_x`.
+    pub map_y: i16,
 }
 
 /// HUD contents.
