@@ -26,6 +26,10 @@ pub struct Manifest {
     /// 8×8 UI tiles (font, box, icons).
     #[serde(default)]
     pub uiset: Option<UiSet>,
+    /// Fixed messages (item gets etc.): NAME → text. Become
+    /// `game_data::text::MSG_<NAME>`.
+    #[serde(default)]
+    pub messages: BTreeMap<String, String>,
 }
 
 /// The UI tile image: 8×8 cells, numbered row by row from 0.
@@ -81,6 +85,12 @@ pub struct TileDef {
     /// Blocks movement.
     #[serde(default)]
     pub solid: bool,
+    /// A hole: the player falls in.
+    #[serde(default)]
+    pub pit: bool,
+    /// The grapple can latch onto it.
+    #[serde(default)]
+    pub hook: bool,
 }
 
 /// A sprite sheet: frames of equal size, numbered row by row.

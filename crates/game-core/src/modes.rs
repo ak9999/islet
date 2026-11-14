@@ -75,6 +75,7 @@ impl Game {
             } else if let Some(page) = d.next_page() {
                 (d.page, d.shown) = (page, 0);
             } else {
+                self.show_item = 0;
                 return Mode::Play;
             }
         }
@@ -190,8 +191,12 @@ impl Game {
         }
         ui.icon(8, 0, tiles::GEM);
         ui.number(10, 1, self.hud.gems.min(999), 3);
+        if self.map == maps::DUNGEON || self.keys > 0 {
+            ui.icon(13, 0, tiles::KEY_ICON);
+            ui.number(15, 1, u16::from(self.keys.min(9)), 1);
+        }
         let (health, max) = (self.hud.health, self.hud.max_health);
-        let mut x = 14;
+        let mut x = 16;
         let mut half = 0;
         while half < max && x < crate::ui::UI_W - 1 {
             let icon = if health >= half + 2 {
@@ -207,13 +212,13 @@ impl Game {
     }
 
     fn draw_pause(&self, ui: &mut UiLayer, cursor: u8) {
-        ui.boxed(4, 3, 22, 13);
-        ui.text_centred(4, "INVENTORY");
+        ui.boxed(4, 2, 22, 16);
+        ui.text_centred(3, "INVENTORY");
         for (i, item) in (0i32..).zip(self.inventory.list()) {
             if item == Item::None {
                 continue;
             }
-            let y = 6 + i * 3;
+            let y = 5 + i * 3;
             if let Some(icon) = item.icon() {
                 ui.icon(8, y, icon);
             }
@@ -228,7 +233,7 @@ impl Game {
                 ui.put(6, y, tiles::CURSOR);
             }
         }
-        ui.text_centred(13, "A/B: SET  START: BACK");
+        ui.text_centred(16, "A/B: SET  START: BACK");
     }
 }
 

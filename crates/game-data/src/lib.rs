@@ -12,6 +12,10 @@ pub use generated::{maps, sprites, text, tiles, ui};
 
 /// `tiles::FLAGS` bit: the tile blocks movement.
 pub const TILE_SOLID: u8 = 1 << 0;
+/// `tiles::FLAGS` bit: a hole; the player falls in.
+pub const TILE_PIT: u8 = 1 << 1;
+/// `tiles::FLAGS` bit: the grapple can latch onto it.
+pub const TILE_HOOK: u8 = 1 << 2;
 
 /// An animation: show each frame of `frames` for `ticks` ticks, then loop.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -123,6 +127,39 @@ pub mod things {
     pub const NPC: u8 = 2;
     /// A readable sign (on a solid sign tile); `a` = text id.
     pub const SIGN: u8 = 3;
+    /// A chest (on a `CHEST` tile); `a` = `contents::*`, `b` = flag.
+    pub const CHEST: u8 = 4;
+    /// A locked door (on a `KEY_DOOR` tile); `b` = flag (set = unlocked).
+    pub const KEY_DOOR: u8 = 5;
+    /// A shutter door (map tile = how it looks when open, except `SWITCH`
+    /// mode where the map shows it closed); `a` = `shutter::*`.
+    pub const SHUTTER: u8 = 6;
+    /// A floor switch (on a `SWITCH` tile): pressed while a block is on it.
+    pub const SWITCH: u8 = 7;
+    /// A push block (placed on a floor tile).
+    pub const BLOCK: u8 = 8;
+
+    /// Chest contents (`Thing::a` when `kind == CHEST`).
+    pub mod contents {
+        /// A small key.
+        pub const KEY: u16 = 0;
+        /// The grapple (dungeon item).
+        pub const GRAPPLE: u16 = 1;
+        /// A heart container.
+        pub const HEART: u16 = 2;
+        /// 20 gems.
+        pub const GEMS: u16 = 3;
+    }
+
+    /// Shutter modes (`Thing::a` when `kind == SHUTTER`).
+    pub mod shutter {
+        /// Open while a block is on the room's switch.
+        pub const SWITCH: u16 = 0;
+        /// Closed while enemies are alive in the room ("doors shut behind you").
+        pub const CLEAR: u16 = 1;
+        /// Always closed from inside the room (you can only come in).
+        pub const ONEWAY: u16 = 2;
+    }
 
     /// NPC looks (`Thing::b` when `kind == NPC`).
     pub mod npc {
@@ -142,5 +179,10 @@ pub mod things {
         pub const BEAST: u16 = 1;
         /// Shoots rocks.
         pub const OCTOPUS: u16 = 2;
+        /// Mini-boss: jumps at the player. `b` = flag (set = defeated).
+        pub const FROG: u16 = 3;
+        /// Boss: walks and throws rocks. `b` = flag; `b + 1` = its heart
+        /// container taken.
+        pub const CYCLOPS: u16 = 4;
     }
 }

@@ -15,39 +15,57 @@
  "tiles": [
   { "id": 0, "properties": [
     { "name": "name", "type": "string", "value": "FLOOR_WOOD" },
-    { "name": "solid", "type": "bool", "value": false }
+    { "name": "solid", "type": "bool", "value": false },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
   ] },
   { "id": 1, "properties": [
     { "name": "name", "type": "string", "value": "WALL_TL" },
-    { "name": "solid", "type": "bool", "value": true }
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
   ] },
   { "id": 2, "properties": [
     { "name": "name", "type": "string", "value": "WALL_T" },
-    { "name": "solid", "type": "bool", "value": true }
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
   ] },
   { "id": 3, "properties": [
     { "name": "name", "type": "string", "value": "WALL_TR" },
-    { "name": "solid", "type": "bool", "value": true }
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
   ] },
   { "id": 4, "properties": [
     { "name": "name", "type": "string", "value": "WALL_L" },
-    { "name": "solid", "type": "bool", "value": true }
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
   ] },
   { "id": 5, "properties": [
     { "name": "name", "type": "string", "value": "WALL_R" },
-    { "name": "solid", "type": "bool", "value": true }
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
   ] },
   { "id": 6, "properties": [
     { "name": "name", "type": "string", "value": "WALL_BL" },
-    { "name": "solid", "type": "bool", "value": true }
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
   ] },
   { "id": 7, "properties": [
     { "name": "name", "type": "string", "value": "WALL_B" },
-    { "name": "solid", "type": "bool", "value": true }
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
   ] },
   { "id": 8, "properties": [
     { "name": "name", "type": "string", "value": "WALL_BR" },
-    { "name": "solid", "type": "bool", "value": true }
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
   ] }
  ]
 }

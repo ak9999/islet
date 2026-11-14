@@ -34,18 +34,33 @@ pub enum Kind {
     Puff,
     /// A villager: `timer` = text id, `state` = look (`things::npc::*`).
     Npc,
+    /// A push block (state 1 = sliding one tile in `dir`).
+    Block,
+    /// Mini-boss: waits, then jumps at the player.
+    Frog,
+    /// Boss: walks towards the player and throws rocks in four directions.
+    Cyclops,
+    /// Heart container pickup (`flag` = taken).
+    Container,
 }
 
 impl Kind {
     /// Can be hit by the sword and hurts on contact.
     pub const fn is_enemy(self) -> bool {
-        matches!(self, Kind::Slime | Kind::Beast | Kind::Octopus)
+        matches!(self, Kind::Slime | Kind::Beast | Kind::Octopus | Kind::Frog | Kind::Cyclops)
+    }
+
+    /// Uses a 64×64 sprite.
+    pub const fn is_big(self) -> bool {
+        matches!(self, Kind::Frog | Kind::Cyclops)
     }
 
     const fn max_hp(self) -> i8 {
         match self {
             Kind::Slime | Kind::Octopus => 2,
             Kind::Beast => 3,
+            Kind::Frog => 6,
+            Kind::Cyclops => 10,
             _ => 1,
         }
     }
@@ -53,7 +68,7 @@ impl Kind {
     /// Damage dealt to the player on contact, in half-hearts.
     pub const fn damage(self) -> u8 {
         match self {
-            Kind::Beast => 2,
+            Kind::Beast | Kind::Frog | Kind::Cyclops => 2,
             Kind::Slime | Kind::Octopus | Kind::Rock => 1,
             _ => 0,
         }
@@ -65,7 +80,11 @@ impl Kind {
             Kind::Rock => (4, 4, 8, 8),
             Kind::Heart | Kind::Gem => (3, 3, 10, 10),
             Kind::Puff => (0, 0, 0, 0),
-            Kind::Npc => (0, 0, 16, 16),
+            Kind::Npc | Kind::Block => (0, 0, 16, 16),
+            Kind::Container => (3, 3, 10, 10),
+            // The frog's and cyclops's bodies inside their 64×64 frames.
+            Kind::Frog => (16, 32, 32, 28),
+            Kind::Cyclops => (12, 24, 40, 38),
             _ => (2, 3, 12, 12),
         }
     }
@@ -80,6 +99,10 @@ const WALK_SPEED: Fx = Fx::from_raw(160); // 0.625 px/tick
 const CHARGE_SPEED: Fx = Fx::from_raw(640); // 2.5 px/tick
 const ROCK_SPEED: Fx = Fx::from_raw(448); // 1.75 px/tick
 const KNOCKBACK_SPEED: Fx = Fx::from_raw(768); // 3 px/tick
+const FROG_SPEED: Fx = Fx::from_raw(320); // 1.25 px/tick per axis
+const BOSS_SPEED: Fx = Fx::from_raw(128); // 0.5 px/tick
+/// Length of the frog's jump.
+const FROG_JUMP_TICKS: i32 = 32;
 
 /// One entity slot. `Copy`, so update code can take a copy, change it and
 /// write it back without fighting the borrow checker.
@@ -107,6 +130,8 @@ pub struct Entity {
     pub kb_dir: Dir,
     /// What a `Puff` turns into when it finishes.
     pub drop: Kind,
+    /// Persistence flag (bosses: defeated; container: taken). 0xffff = none.
+    pub flag: u16,
     /// Animation.
     pub anim: AnimState,
 }
@@ -128,6 +153,8 @@ pub enum Effect {
     None,
     /// Spawn a new entity.
     Spawn(Entity),
+    /// Spawn four copies of this rock, one flying in each direction.
+    Burst(Entity),
 }
 
 impl Entity {
@@ -139,6 +166,8 @@ impl Entity {
             Kind::Octopus => anim::OCTOPUS_WALK_DOWN,
             Kind::Rock => anim::ROCK_SPIN,
             Kind::Puff => anim::PUFF_POOF,
+            Kind::Frog => anim::FROG_IDLE,
+            Kind::Cyclops => anim::CYCLOPS_WALK,
             _ => 0,
         };
         Entity {
@@ -148,6 +177,7 @@ impl Entity {
             hp: kind.max_hp(),
             timer: if matches!(kind, Kind::Heart | Kind::Gem) { PICKUP_LIFETIME } else { 0 },
             anim: AnimState::new(anim_id),
+            flag: 0xffff,
             ..Entity::default()
         }
     }
@@ -166,8 +196,10 @@ impl Entity {
 
     /// Sprite sheet and frame to draw, or `None` for a blink-off frame.
     pub fn sprite(&self) -> Option<(u16, u8)> {
-        if self.hurt & 4 != 0 {
-            return None; // flashing after a hit
+        // A quick flicker right after a hit (not the whole hurt time, or a
+        // boss under attack would be invisible half the fight).
+        if self.hurt > ENEMY_HURT_TICKS - 12 && self.hurt & 2 != 0 {
+            return None;
         }
         if matches!(self.kind, Kind::Heart | Kind::Gem) && self.timer < 120 && self.timer & 8 != 0 {
             return None; // about to vanish
@@ -180,6 +212,10 @@ impl Entity {
             Kind::Rock => sprites::ROCK,
             Kind::Heart | Kind::Gem => sprites::PICKUP,
             Kind::Puff => sprites::PUFF,
+            Kind::Block => sprites::BLOCK,
+            Kind::Frog => sprites::FROG,
+            Kind::Cyclops => sprites::CYCLOPS,
+            Kind::Container => sprites::ITEM,
             Kind::Npc => match u16::from(self.state) {
                 game_data::things::npc::WOMAN => sprites::WOMAN,
                 game_data::things::npc::VILLAGER => sprites::VILLAGER,
@@ -190,6 +226,8 @@ impl Entity {
             Kind::Heart => 0,
             Kind::Gem => 1,
             Kind::Npc => self.dir as u8,
+            Kind::Block => 0,
+            Kind::Container => 1,
             _ => self.anim.frame(),
         };
         Some((sheet, frame))
@@ -198,14 +236,30 @@ impl Entity {
     /// Hit by the player's sword (or anything else) from direction `from`.
     /// Returns true if it took damage.
     pub fn take_hit(&mut self, damage: i8, push: Dir) -> bool {
-        if !self.kind.is_enemy() || self.hurt > 0 {
+        if !self.kind.is_enemy() || self.hurt > 0 || self.airborne() {
             return false;
         }
         self.hp = self.hp.saturating_sub(damage);
         self.hurt = ENEMY_HURT_TICKS;
-        self.kb = 8;
+        // Bosses are too heavy to push far.
+        self.kb = if self.kind.is_big() { 3 } else { 8 };
         self.kb_dir = push;
         true
+    }
+
+    /// The frog mid-jump: can't be hit.
+    pub fn airborne(&self) -> bool {
+        self.kind == Kind::Frog && self.state == 1
+    }
+
+    /// How far above its shadow to draw it (the frog's jump arc).
+    pub fn lift(&self) -> i32 {
+        if self.airborne() {
+            let t = i32::from(self.timer);
+            (t * (FROG_JUMP_TICKS - t)) >> 3
+        } else {
+            0
+        }
     }
 
     /// Move by (dx, dy) one pixel step at a time, stopping at walls.
@@ -269,7 +323,21 @@ impl Entity {
                     return (false, Effect::None);
                 }
             }
-            Kind::Npc => return (true, Effect::None),
+            Kind::Npc | Kind::Container => return (true, Effect::None),
+            Kind::Block => {
+                if self.state == 1 {
+                    let (vx, vy) = self.dir.vector();
+                    self.x += Fx::from_int(vx);
+                    self.y += Fx::from_int(vy);
+                    self.timer = self.timer.saturating_sub(1);
+                    if self.timer == 0 {
+                        self.state = 0;
+                    }
+                }
+                return (true, Effect::None);
+            }
+            Kind::Frog => self.update_frog(ctx),
+            Kind::Cyclops => effect = self.update_cyclops(ctx),
             Kind::Heart | Kind::Gem => {
                 self.timer = self.timer.saturating_sub(1);
                 if self.timer == 0 {
@@ -294,7 +362,11 @@ impl Entity {
 
     /// Replace a defeated enemy with a puff that may leave a drop.
     fn defeat(&self, rng: &mut Rng) -> Entity {
-        let mut puff = Entity::new(Kind::Puff, self.x.floor() - 8, self.y.floor() - 8);
+        let (cx, cy) = self.centre();
+        let mut puff = Entity::new(Kind::Puff, cx - 16, cy - 16);
+        if self.kind.is_big() {
+            return puff; // the game handles boss rewards
+        }
         puff.drop = match rng.below(4) {
             0 => Kind::Heart,
             1 | 2 => Kind::Gem,
@@ -388,6 +460,57 @@ impl Entity {
         self.walk_anim(IDS);
     }
 
+    /// 0 sit (vulnerable), 1 jump towards the player (airborne), repeat.
+    fn update_frog<C: Collide>(&mut self, ctx: &mut Ctx<'_, C>) {
+        match self.state {
+            0 => {
+                self.timer += 1;
+                if self.timer >= 50 {
+                    self.dir = self.towards(ctx.player);
+                    (self.state, self.timer) = (1, 0);
+                }
+            }
+            _ => {
+                self.timer += 1;
+                // Hop diagonally: towards the player on both axes.
+                let (cx, cy) = self.centre();
+                for (d, delta) in [(Dir::Right, ctx.player.0 - cx), (Dir::Down, ctx.player.1 - cy)]
+                {
+                    if delta.abs() > 2 {
+                        let dir = if delta > 0 { d } else { d.opposite() };
+                        self.walk(ctx.room, dir, FROG_SPEED);
+                    }
+                }
+                if self.timer >= FROG_JUMP_TICKS as u16 {
+                    (self.state, self.timer) = (0, 0);
+                }
+            }
+        }
+    }
+
+    /// 0 walk towards the player, 1 stop and throw rocks in 4 directions.
+    fn update_cyclops<C: Collide>(&mut self, ctx: &mut Ctx<'_, C>) -> Effect {
+        self.timer += 1;
+        match self.state {
+            0 => {
+                let dir = self.towards(ctx.player);
+                self.walk(ctx.room, dir, BOSS_SPEED);
+                if self.timer >= 100 {
+                    (self.state, self.timer) = (1, 0);
+                }
+                Effect::None
+            }
+            _ => {
+                if self.timer >= 30 {
+                    (self.state, self.timer) = (0, 0);
+                    let (cx, cy) = self.centre();
+                    return Effect::Burst(Entity::new(Kind::Rock, cx - 8, cy - 8));
+                }
+                Effect::None
+            }
+        }
+    }
+
     /// 0 walk, 1 aim (face the player), then shoot a rock and go back to 0.
     fn update_octopus<C: Collide>(&mut self, ctx: &mut Ctx<'_, C>) -> Effect {
         const IDS: [u16; 4] = [
@@ -459,23 +582,40 @@ impl Entities {
         }
     }
 
-    /// Spawn what's placed in room `room` of `map`: NPCs always, enemies
-    /// only if `enemies` is set.
-    pub fn spawn_from_map(&mut self, map: &game_data::MapData, room: u8, enemies: bool) {
+    /// Spawn what's placed in room `room` of `map`: NPCs and blocks always,
+    /// enemies only if `enemies` is set. `defeated(flag)` says whether a
+    /// boss was already beaten.
+    pub fn spawn_from_map(
+        &mut self,
+        map: &game_data::MapData,
+        room: u8,
+        enemies: bool,
+        defeated: impl Fn(u16) -> bool,
+    ) {
         use game_data::things;
         for t in map.things.iter().filter(|t| t.room == room) {
             let kind = match (t.kind, t.a) {
                 (things::ENEMY, _) if !enemies => continue,
+                (things::ENEMY, things::enemy::FROG | things::enemy::CYCLOPS) if defeated(t.b) => {
+                    continue;
+                }
                 (things::ENEMY, things::enemy::SLIME) => Kind::Slime,
                 (things::ENEMY, things::enemy::BEAST) => Kind::Beast,
                 (things::ENEMY, things::enemy::OCTOPUS) => Kind::Octopus,
+                (things::ENEMY, things::enemy::FROG) => Kind::Frog,
+                (things::ENEMY, things::enemy::CYCLOPS) => Kind::Cyclops,
                 (things::NPC, _) => Kind::Npc,
+                (things::BLOCK, _) => Kind::Block,
                 _ => continue,
             };
             let mut e = Entity::new(kind, t.x.into(), t.y.into());
-            if kind == Kind::Npc {
-                e.timer = t.a;
-                e.state = t.b as u8;
+            match kind {
+                Kind::Npc => {
+                    e.timer = t.a;
+                    e.state = t.b as u8;
+                }
+                Kind::Frog | Kind::Cyclops => e.flag = t.b,
+                _ => {}
             }
             self.spawn(e);
         }

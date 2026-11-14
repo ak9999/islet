@@ -119,7 +119,7 @@ pub(crate) fn gen_ui_rs(ui: &[UiTile]) -> String {
     s
 }
 
-pub(crate) fn gen_text_rs(texts: &[String]) -> String {
+pub(crate) fn gen_text_rs(texts: &[String], messages: &[&String]) -> String {
     let mut s = format!(
         "//! {HEADER}\n//!\n//! Dialogue text, already word-wrapped: lines end with `\\n`, pages\n\
          //! with `\\x0c` ({TEXT_COLS} columns, {TEXT_LINES} lines per page).\n\n"
@@ -130,7 +130,10 @@ pub(crate) fn gen_text_rs(texts: &[String]) -> String {
     let _ = writeln!(s, "pub const COLS: usize = {TEXT_COLS};");
     let _ = writeln!(s, "/// Lines per page.");
     let _ = writeln!(s, "pub const LINES: usize = {TEXT_LINES};\n");
-    let _ = writeln!(s, "/// Texts by id (`Thing::a` of NPCs and signs).");
+    for (i, name) in messages.iter().enumerate() {
+        let _ = writeln!(s, "pub const MSG_{name}: u16 = {i};");
+    }
+    let _ = writeln!(s, "\n/// Texts by id (`MSG_*`, and `Thing::a` of NPCs and signs).");
     let _ = writeln!(s, "pub static TEXTS: [&str; COUNT] = [");
     for t in texts {
         let _ = writeln!(s, "    {t:?},");

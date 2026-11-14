@@ -4,15 +4,26 @@
 //! with `\x0c` (26 columns, 3 lines per page).
 
 /// Number of texts.
-pub const COUNT: usize = 5;
+pub const COUNT: usize = 10;
 
 /// Characters per line in the dialogue box.
 pub const COLS: usize = 26;
 /// Lines per page.
 pub const LINES: usize = 3;
 
-/// Texts by id (`Thing::a` of NPCs and signs).
+pub const MSG_GOT_GEMS: u16 = 0;
+pub const MSG_GOT_GRAPPLE: u16 = 1;
+pub const MSG_GOT_HEART: u16 = 2;
+pub const MSG_GOT_KEY: u16 = 3;
+pub const MSG_LOCKED: u16 = 4;
+
+/// Texts by id (`MSG_*`, and `Thing::a` of NPCs and signs).
 pub static TEXTS: [&str; COUNT] = [
+    "You found 20 gems!",
+    "You got the GRAPPLE!\u{c}Put it on A or B in the\nmenu (START). Fire it at a\nbrazier to pull yourself\u{c}across pits.",
+    "You got a HEART CONTAINER!\nYour life grew by one\nheart.",
+    "You found a SMALL KEY! It\nopens one locked door in\nthis ruin.",
+    "The door is locked. You\nneed a small key.",
     "WELCOME TO ISLET\u{c}A quiet village on a small\nisland. Mind the monsters\nbeyond the bushes!",
     "The woods are full of\nmonsters these days. Press\nA to swing your sword, and\u{c}hold B to raise your\nshield.",
     "Press START to open the\nmenu. There you can choose\nwhich item goes on the A\u{c}button and which on B.",

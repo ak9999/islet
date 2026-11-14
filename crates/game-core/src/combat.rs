@@ -2,6 +2,7 @@
 //! enemy and projectile contact (with the shield), and collecting drops.
 //! A child module of the crate root, so it can use `Game`'s private fields.
 
+use crate::dungeon::NoPits;
 use crate::entity::{Ctx, Effect, Entity, Kind, MAX_ENTITIES};
 use crate::player::Dir;
 use crate::{Game, Mode};
@@ -21,21 +22,39 @@ impl Game {
     pub(crate) fn combat(&mut self) -> Option<Mode> {
         // 1. Entities think and move. Each is copied out, updated, written
         //    back; spawns (rocks, puffs) go into free slots.
-        let mut ctx = Ctx { room: &self.room, player: self.player.centre(), rng: &mut self.rng };
-        for i in 0..MAX_ENTITIES {
-            let mut e = self.entities.slots[i];
-            if e.kind == Kind::None {
-                continue;
-            }
-            let (keep, effect) = e.update(&mut ctx);
-            self.entities.slots[i] = if keep { e } else { Entity::default() };
-            if let Effect::Spawn(new) = effect {
-                if keep {
-                    self.entities.spawn(new);
-                } else {
-                    // A defeated enemy turns into its puff in the same slot.
-                    self.entities.slots[i] = new;
+        let mut defeated_boss = None;
+        {
+            let room = NoPits(&self.room);
+            let mut ctx = Ctx { room: &room, player: self.player.centre(), rng: &mut self.rng };
+            for i in 0..MAX_ENTITIES {
+                let mut e = self.entities.slots[i];
+                if e.kind == Kind::None {
+                    continue;
                 }
+                let (keep, effect) = e.update(&mut ctx);
+                self.entities.slots[i] = if keep { e } else { Entity::default() };
+                if !keep && e.kind.is_big() {
+                    defeated_boss = Some(e);
+                }
+                match effect {
+                    Effect::None => {}
+                    // A defeated enemy turns into its puff in the same slot.
+                    Effect::Spawn(new) if !keep => self.entities.slots[i] = new,
+                    Effect::Spawn(new) => {
+                        self.entities.spawn(new);
+                    }
+                    Effect::Burst(rock) => {
+                        for dir in [Dir::Up, Dir::Down, Dir::Left, Dir::Right] {
+                            self.entities.spawn(Entity { dir, ..rock });
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(boss) = defeated_boss {
+            self.set_flag(boss.flag);
+            if boss.kind == Kind::Cyclops {
+                self.spawn_container(boss.flag + 1);
             }
         }
 
@@ -58,13 +77,14 @@ impl Game {
 
         // 3. Touching enemies, rocks and pickups.
         let hurtbox = self.player.hurtbox();
+        let mut container = None;
         for e in &mut self.entities.slots {
             if e.kind == Kind::None || !overlaps(hurtbox, e.hitbox()) {
                 continue;
             }
             let from = e.centre();
             match e.kind {
-                k if k.is_enemy() && e.hp > 0 => {
+                k if k.is_enemy() && e.hp > 0 && !e.airborne() => {
                     if self.player.blocks(from) {
                         // Shield bash: the enemy bounces off.
                         e.kb = 6;
@@ -87,8 +107,18 @@ impl Game {
                     self.hud.gems = self.hud.gems.saturating_add(1);
                     *e = Entity::default();
                 }
+                Kind::Container => {
+                    container = Some(e.flag);
+                    *e = Entity::default();
+                }
                 _ => {}
             }
+        }
+
+        // Applied after the loop: the loop borrows the entity list.
+        if let Some(flag) = container {
+            self.gain_heart();
+            self.set_flag(flag);
         }
 
         (self.hud.health == 0).then_some(Mode::Dying { t: 0 })

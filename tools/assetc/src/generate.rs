@@ -62,6 +62,8 @@ struct TilesetInfo {
 pub(crate) struct Tile {
     pub(crate) name: String,
     pub(crate) solid: bool,
+    /// Bit 0 solid, bit 1 pit, bit 2 hook (`game_data::TILE_*`).
+    pub(crate) flags: u8,
     pub(crate) used: bool,
     /// 16×16, already snapped to GBA colours.
     pub(crate) img: Image,
@@ -112,10 +114,18 @@ pub fn generate(m: &Manifest, src: &dyn ImageSource) -> Result<Outputs, Vec<Stri
     put(format!("{GAME_DATA_DIR}/mod.rs"), gen_data_mod().into_bytes());
     put(format!("{GAME_DATA_DIR}/tiles.rs"), gen_tiles_rs(&tiles).into_bytes());
     put(format!("{GAME_DATA_DIR}/sprites.rs"), gen_sprites_rs(&sprites, &anims).into_bytes());
-    let texts = collect_texts(&maps);
+    let mut text_errs = Vec::new();
+    let texts = collect_texts(m, &maps, &mut text_errs);
+    if !text_errs.is_empty() {
+        return Err(text_errs);
+    }
     put(format!("{GAME_DATA_DIR}/maps.rs"), gen_maps_rs(&maps, start, &texts).into_bytes());
     put(format!("{GAME_DATA_DIR}/ui.rs"), crate::ui_text::gen_ui_rs(&ui).into_bytes());
-    put(format!("{GAME_DATA_DIR}/text.rs"), crate::ui_text::gen_text_rs(&texts).into_bytes());
+    let msg_names: Vec<&String> = m.messages.keys().collect();
+    put(
+        format!("{GAME_DATA_DIR}/text.rs"),
+        crate::ui_text::gen_text_rs(&texts, &msg_names).into_bytes(),
+    );
 
     // Tiled tilesets, so the map editor always matches the manifest.
     for ts in &tilesets {
@@ -232,6 +242,9 @@ fn load_tiles(
                 // Unused cells are solid, so a map that uses one by mistake
                 // can't let the player walk somewhere odd.
                 solid: def.is_none_or(|d| d.solid),
+                flags: def.map_or(1, |d| {
+                    u8::from(d.solid) | u8::from(d.pit) << 1 | u8::from(d.hook) << 2
+                }),
                 used: def.is_some(),
                 img: cell.to_gba_colours(),
             });
@@ -259,7 +272,7 @@ fn load_maps(
             .map(|t| (t.name.clone(), (t.base, (t.w / METATILE) * (t.h / METATILE))))
             .collect(),
         used: tiles.iter().map(|t| t.used).collect(),
-        solid: tiles.iter().map(|t| t.solid).collect(),
+        flags: tiles.iter().map(|t| t.flags).collect(),
     };
     let mut names = BTreeSet::new();
     let mut maps = Vec::new();
@@ -526,7 +539,7 @@ fn gen_tiles_rs(tiles: &[Tile]) -> String {
     let _ = writeln!(s, "\n/// Flags per id (see `crate::TILE_SOLID`).");
     let _ = writeln!(s, "pub static FLAGS: [u8; COUNT] = [");
     for (i, t) in tiles.iter().enumerate() {
-        let flags = u8::from(t.solid);
+        let flags = t.flags;
         let label = if t.used { t.name.as_str() } else { "(unused)" };
         let _ = writeln!(s, "    {flags}, // {i} {label}");
     }
@@ -640,9 +653,23 @@ fn gen_gba_readme(summary: &str) -> String {
     )
 }
 
-/// Every distinct NPC/sign text, in order of appearance (ids for `Thing::a`).
-fn collect_texts(maps: &[crate::maps::MapOut]) -> Vec<String> {
+/// The manifest's messages first (fixed ids), then every distinct NPC/sign
+/// text in order of appearance (ids for `Thing::a`).
+fn collect_texts(
+    m: &Manifest,
+    maps: &[crate::maps::MapOut],
+    errs: &mut Vec<String>,
+) -> Vec<String> {
     let mut texts: Vec<String> = Vec::new();
+    for (name, raw) in &m.messages {
+        match crate::ui_text::wrap_text(raw) {
+            Ok(w) => texts.push(w),
+            Err(e) => {
+                errs.push(format!("message `{name}`: {e}"));
+                texts.push(String::new());
+            }
+        }
+    }
     for t in maps.iter().flat_map(|m| &m.things) {
         if let Some(raw) = t.props.get("text") {
             let wrapped = crate::ui_text::wrap_text(raw).unwrap_or_default();
@@ -683,7 +710,11 @@ fn gen_maps_rs(maps: &[crate::maps::MapOut], start: (usize, usize), texts: &[Str
         let n = m.spawns.iter().map(|sp| format!("\"{}\"", sp.name)).collect::<Vec<_>>().join(", ");
         let _ = writeln!(s, "    &[{n}],");
     }
-    let _ = writeln!(s, "];\n\n/// All maps, indexed by the constants above.");
+    let total_flags: u16 = maps.iter().flat_map(|m| &m.things).map(crate::maps::flags_needed).sum();
+    let _ = writeln!(s, "];\n\n/// Persistence flags used by map things (chests, doors, bosses).");
+    let _ = writeln!(s, "pub const FLAG_COUNT: u16 = {total_flags};");
+    let mut next_flag: u16 = 0;
+    let _ = writeln!(s, "\n/// All maps, indexed by the constants above.");
     let _ = writeln!(s, "pub static MAPS: [crate::MapData; COUNT] = [");
     for m in maps {
         let _ = writeln!(s, "    crate::MapData {{");
@@ -710,13 +741,15 @@ fn gen_maps_rs(maps: &[crate::maps::MapOut], start: (usize, usize), texts: &[Str
         }
         let _ = writeln!(s, "        ],\n        things: &[");
         for t in &m.things {
+            let flag = next_flag;
+            next_flag += crate::maps::flags_needed(t);
             let text_id = t
                 .props
                 .get("text")
                 .and_then(|raw| crate::ui_text::wrap_text(raw).ok())
                 .and_then(|w| texts.iter().position(|x| *x == w))
                 .unwrap_or(0) as u16;
-            let _ = writeln!(s, "{}", gen_thing(t, text_id));
+            let _ = writeln!(s, "{}", gen_thing(t, text_id, flag));
         }
         let _ = writeln!(s, "        ],\n    }},");
     }
@@ -737,8 +770,8 @@ fn gen_maps_rs(maps: &[crate::maps::MapOut], start: (usize, usize), texts: &[Str
 }
 
 /// One `crate::Thing` literal (things are added in later milestones).
-fn gen_thing(t: &crate::maps::ThingOut, text_id: u16) -> String {
-    let (kind, a, b) = crate::maps::thing_code(t, text_id).unwrap_or((0, 0, 0));
+fn gen_thing(t: &crate::maps::ThingOut, text_id: u16, flag: u16) -> String {
+    let (kind, a, b) = crate::maps::thing_code(t, text_id, flag).unwrap_or((0, 0, 0));
     let what: Vec<String> =
         t.props.iter().filter(|(k, _)| *k != "text").map(|(k, v)| format!("{k}={v}")).collect();
     format!(
@@ -764,9 +797,11 @@ fn gen_tsj(ts: &TilesetInfo, tiles: &[Tile]) -> String {
     for local in 0..count {
         let Some(t) = tiles.get((ts.base + local) as usize).filter(|t| t.used) else { continue };
         props.push(format!(
-            "  {{ \"id\": {local}, \"properties\": [\n    {{ \"name\": \"name\", \"type\": \"string\", \"value\": {} }},\n    {{ \"name\": \"solid\", \"type\": \"bool\", \"value\": {} }}\n  ] }}",
+            "  {{ \"id\": {local}, \"properties\": [\n    {{ \"name\": \"name\", \"type\": \"string\", \"value\": {} }},\n    {{ \"name\": \"solid\", \"type\": \"bool\", \"value\": {} }},\n    {{ \"name\": \"pit\", \"type\": \"bool\", \"value\": {} }},\n    {{ \"name\": \"hook\", \"type\": \"bool\", \"value\": {} }}\n  ] }}",
             json_str(&t.name),
-            t.solid
+            t.solid,
+            t.flags & 2 != 0,
+            t.flags & 4 != 0
         ));
     }
     format!(

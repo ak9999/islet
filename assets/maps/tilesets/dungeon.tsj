@@ -1,0 +1,137 @@
+{
+ "type": "tileset",
+ "version": "1.10",
+ "tiledversion": "1.12.2",
+ "name": "dungeon",
+ "image": "../../src/tilesets/dungeon.png",
+ "imagewidth": 128,
+ "imageheight": 48,
+ "tilewidth": 16,
+ "tileheight": 16,
+ "tilecount": 24,
+ "columns": 8,
+ "margin": 0,
+ "spacing": 0,
+ "tiles": [
+  { "id": 0, "properties": [
+    { "name": "name", "type": "string", "value": "D_FLOOR" },
+    { "name": "solid", "type": "bool", "value": false },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 1, "properties": [
+    { "name": "name", "type": "string", "value": "D_WALL_TL" },
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 2, "properties": [
+    { "name": "name", "type": "string", "value": "D_WALL_T" },
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 3, "properties": [
+    { "name": "name", "type": "string", "value": "D_WALL_TR" },
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 4, "properties": [
+    { "name": "name", "type": "string", "value": "D_WALL_L" },
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 5, "properties": [
+    { "name": "name", "type": "string", "value": "D_WALL_R" },
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 6, "properties": [
+    { "name": "name", "type": "string", "value": "D_WALL_BL" },
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 7, "properties": [
+    { "name": "name", "type": "string", "value": "D_WALL_B" },
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 8, "properties": [
+    { "name": "name", "type": "string", "value": "D_WALL_BR" },
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 9, "properties": [
+    { "name": "name", "type": "string", "value": "PIT_TOP" },
+    { "name": "solid", "type": "bool", "value": false },
+    { "name": "pit", "type": "bool", "value": true },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 10, "properties": [
+    { "name": "name", "type": "string", "value": "PIT" },
+    { "name": "solid", "type": "bool", "value": false },
+    { "name": "pit", "type": "bool", "value": true },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 11, "properties": [
+    { "name": "name", "type": "string", "value": "KEY_DOOR" },
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 12, "properties": [
+    { "name": "name", "type": "string", "value": "SHUTTER" },
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 13, "properties": [
+    { "name": "name", "type": "string", "value": "SWITCH" },
+    { "name": "solid", "type": "bool", "value": false },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 14, "properties": [
+    { "name": "name", "type": "string", "value": "SWITCH_DOWN" },
+    { "name": "solid", "type": "bool", "value": false },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 15, "properties": [
+    { "name": "name", "type": "string", "value": "BRAZIER" },
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": true }
+  ] },
+  { "id": 16, "properties": [
+    { "name": "name", "type": "string", "value": "CHEST" },
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 17, "properties": [
+    { "name": "name", "type": "string", "value": "CHEST_OPEN" },
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 18, "properties": [
+    { "name": "name", "type": "string", "value": "STAIRS" },
+    { "name": "solid", "type": "bool", "value": false },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] },
+  { "id": 19, "properties": [
+    { "name": "name", "type": "string", "value": "TORCH" },
+    { "name": "solid", "type": "bool", "value": true },
+    { "name": "pit", "type": "bool", "value": false },
+    { "name": "hook", "type": "bool", "value": false }
+  ] }
+ ]
+}

@@ -225,7 +225,7 @@ fn pause_works_everywhere() {
         );
         // The menu is on screen.
         let mut row = [0u8; 30];
-        g.ui().row_text(4, &mut row);
+        g.ui().row_text(3, &mut row);
         assert!(String::from_utf8_lossy(&row).contains("INVENTORY"));
         g.tick(Buttons::NONE);
         g.tick(Buttons::START);

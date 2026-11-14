@@ -3,7 +3,7 @@
 //! Sprite ids (`u16`), frame tables and animations.
 
 /// Number of sprite sheets.
-pub const COUNT: usize = 11;
+pub const COUNT: usize = 16;
 
 pub const PLAYER: u16 = 0;
 pub const SWORD: u16 = 1;
@@ -13,23 +13,28 @@ pub const OCTOPUS: u16 = 4;
 pub const ROCK: u16 = 5;
 pub const PICKUP: u16 = 6;
 pub const PUFF: u16 = 7;
-pub const OLDMAN: u16 = 8;
-pub const WOMAN: u16 = 9;
-pub const VILLAGER: u16 = 10;
+pub const ITEM: u16 = 8;
+pub const BLOCK: u16 = 9;
+pub const HOOK: u16 = 10;
+pub const FROG: u16 = 11;
+pub const CYCLOPS: u16 = 12;
+pub const OLDMAN: u16 = 13;
+pub const WOMAN: u16 = 14;
+pub const VILLAGER: u16 = 15;
 
 /// Frames in each sheet.
-pub static FRAME_COUNTS: [u16; COUNT] = [28, 4, 16, 16, 16, 4, 2, 6, 4, 4, 4];
+pub static FRAME_COUNTS: [u16; COUNT] = [28, 4, 16, 16, 16, 4, 2, 6, 3, 1, 4, 5, 6, 4, 4, 4];
 
 /// Frame `[width, height]` of each sheet.
-pub static FRAME_SIZES: [[u8; 2]; COUNT] = [[16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [32, 32], [16, 16], [16, 16], [16, 16]];
+pub static FRAME_SIZES: [[u8; 2]; COUNT] = [[16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [32, 32], [16, 16], [16, 16], [16, 16], [64, 64], [64, 64], [16, 16], [16, 16], [16, 16]];
 
 /// Sheet names.
-pub static NAMES: [&str; COUNT] = ["PLAYER", "SWORD", "SLIME", "BEAST", "OCTOPUS", "ROCK", "PICKUP", "PUFF", "OLDMAN", "WOMAN", "VILLAGER"];
+pub static NAMES: [&str; COUNT] = ["PLAYER", "SWORD", "SLIME", "BEAST", "OCTOPUS", "ROCK", "PICKUP", "PUFF", "ITEM", "BLOCK", "HOOK", "FROG", "CYCLOPS", "OLDMAN", "WOMAN", "VILLAGER"];
 
 /// Animation ids (`u16`), named `<SPRITE>_<ANIMATION>`.
 pub mod anim {
     /// Number of animations.
-    pub const COUNT: usize = 23;
+    pub const COUNT: usize = 25;
     pub const PLAYER_IDLE_DOWN: u16 = 0;
     pub const PLAYER_IDLE_UP: u16 = 1;
     pub const PLAYER_IDLE_LEFT: u16 = 2;
@@ -53,6 +58,8 @@ pub mod anim {
     pub const OCTOPUS_WALK_RIGHT: u16 = 20;
     pub const ROCK_SPIN: u16 = 21;
     pub const PUFF_POOF: u16 = 22;
+    pub const FROG_IDLE: u16 = 23;
+    pub const CYCLOPS_WALK: u16 = 24;
 }
 
 /// Animation table, indexed by `anim::*` ids.
@@ -80,4 +87,6 @@ pub static ANIMS: [crate::Anim; anim::COUNT] = [
     crate::Anim { sprite: 4, frames: &[3, 7, 11, 15], ticks: 10 }, // OCTOPUS_WALK_RIGHT
     crate::Anim { sprite: 5, frames: &[0, 1, 2, 3], ticks: 4 }, // ROCK_SPIN
     crate::Anim { sprite: 7, frames: &[0, 1, 2, 3, 4, 5], ticks: 4 }, // PUFF_POOF
+    crate::Anim { sprite: 11, frames: &[0, 1, 2, 3, 4], ticks: 8 }, // FROG_IDLE
+    crate::Anim { sprite: 12, frames: &[0, 1, 2, 3, 4, 5], ticks: 8 }, // CYCLOPS_WALK
 ];

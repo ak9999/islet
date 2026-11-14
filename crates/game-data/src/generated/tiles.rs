@@ -3,7 +3,7 @@
 //! Metatile ids (`u8`) and collision flags.
 
 /// Number of metatile ids, including unused cells.
-pub const COUNT: usize = 64;
+pub const COUNT: usize = 96;
 
 pub const GRASS: u8 = 0;
 pub const GRASS_A: u8 = 1;
@@ -47,15 +47,41 @@ pub const PATH_H: u8 = 41;
 pub const PATH_H_RIGHT: u8 = 42;
 pub const DIRT_SPOT: u8 = 43;
 pub const SIGN: u8 = 44;
-pub const FLOOR_WOOD: u8 = 48;
-pub const WALL_TL: u8 = 49;
-pub const WALL_T: u8 = 50;
-pub const WALL_TR: u8 = 51;
-pub const WALL_L: u8 = 52;
-pub const WALL_R: u8 = 53;
-pub const WALL_BL: u8 = 54;
-pub const WALL_B: u8 = 55;
-pub const WALL_BR: u8 = 56;
+pub const RUIN_0_0: u8 = 48;
+pub const RUIN_1_0: u8 = 49;
+pub const RUIN_2_0: u8 = 50;
+pub const RUIN_0_1: u8 = 51;
+pub const RUIN_DOOR: u8 = 52;
+pub const RUIN_2_1: u8 = 53;
+pub const FLOOR_WOOD: u8 = 56;
+pub const WALL_TL: u8 = 57;
+pub const WALL_T: u8 = 58;
+pub const WALL_TR: u8 = 59;
+pub const WALL_L: u8 = 60;
+pub const WALL_R: u8 = 61;
+pub const WALL_BL: u8 = 62;
+pub const WALL_B: u8 = 63;
+pub const WALL_BR: u8 = 64;
+pub const D_FLOOR: u8 = 72;
+pub const D_WALL_TL: u8 = 73;
+pub const D_WALL_T: u8 = 74;
+pub const D_WALL_TR: u8 = 75;
+pub const D_WALL_L: u8 = 76;
+pub const D_WALL_R: u8 = 77;
+pub const D_WALL_BL: u8 = 78;
+pub const D_WALL_B: u8 = 79;
+pub const D_WALL_BR: u8 = 80;
+pub const PIT_TOP: u8 = 81;
+pub const PIT: u8 = 82;
+pub const KEY_DOOR: u8 = 83;
+pub const SHUTTER: u8 = 84;
+pub const SWITCH: u8 = 85;
+pub const SWITCH_DOWN: u8 = 86;
+pub const BRAZIER: u8 = 87;
+pub const CHEST: u8 = 88;
+pub const CHEST_OPEN: u8 = 89;
+pub const STAIRS: u8 = 90;
+pub const TORCH: u8 = 91;
 
 /// Flags per id (see `crate::TILE_SOLID`).
 pub static FLAGS: [u8; COUNT] = [
@@ -107,22 +133,54 @@ pub static FLAGS: [u8; COUNT] = [
     1, // 45 (unused)
     1, // 46 (unused)
     1, // 47 (unused)
-    0, // 48 FLOOR_WOOD
-    1, // 49 WALL_TL
-    1, // 50 WALL_T
-    1, // 51 WALL_TR
-    1, // 52 WALL_L
-    1, // 53 WALL_R
-    1, // 54 WALL_BL
-    1, // 55 WALL_B
-    1, // 56 WALL_BR
-    1, // 57 (unused)
-    1, // 58 (unused)
-    1, // 59 (unused)
-    1, // 60 (unused)
-    1, // 61 (unused)
-    1, // 62 (unused)
-    1, // 63 (unused)
+    1, // 48 RUIN_0_0
+    1, // 49 RUIN_1_0
+    1, // 50 RUIN_2_0
+    1, // 51 RUIN_0_1
+    0, // 52 RUIN_DOOR
+    1, // 53 RUIN_2_1
+    1, // 54 (unused)
+    1, // 55 (unused)
+    0, // 56 FLOOR_WOOD
+    1, // 57 WALL_TL
+    1, // 58 WALL_T
+    1, // 59 WALL_TR
+    1, // 60 WALL_L
+    1, // 61 WALL_R
+    1, // 62 WALL_BL
+    1, // 63 WALL_B
+    1, // 64 WALL_BR
+    1, // 65 (unused)
+    1, // 66 (unused)
+    1, // 67 (unused)
+    1, // 68 (unused)
+    1, // 69 (unused)
+    1, // 70 (unused)
+    1, // 71 (unused)
+    0, // 72 D_FLOOR
+    1, // 73 D_WALL_TL
+    1, // 74 D_WALL_T
+    1, // 75 D_WALL_TR
+    1, // 76 D_WALL_L
+    1, // 77 D_WALL_R
+    1, // 78 D_WALL_BL
+    1, // 79 D_WALL_B
+    1, // 80 D_WALL_BR
+    2, // 81 PIT_TOP
+    2, // 82 PIT
+    1, // 83 KEY_DOOR
+    1, // 84 SHUTTER
+    0, // 85 SWITCH
+    0, // 86 SWITCH_DOWN
+    5, // 87 BRAZIER
+    1, // 88 CHEST
+    1, // 89 CHEST_OPEN
+    0, // 90 STAIRS
+    1, // 91 TORCH
+    1, // 92 (unused)
+    1, // 93 (unused)
+    1, // 94 (unused)
+    1, // 95 (unused)
 ];
 
 /// Name per id ("" = unused cell).
@@ -175,6 +233,14 @@ pub static NAMES: [&str; COUNT] = [
     "",
     "",
     "",
+    "RUIN_0_0",
+    "RUIN_1_0",
+    "RUIN_2_0",
+    "RUIN_0_1",
+    "RUIN_DOOR",
+    "RUIN_2_1",
+    "",
+    "",
     "FLOOR_WOOD",
     "WALL_TL",
     "WALL_T",
@@ -187,6 +253,30 @@ pub static NAMES: [&str; COUNT] = [
     "",
     "",
     "",
+    "",
+    "",
+    "",
+    "",
+    "D_FLOOR",
+    "D_WALL_TL",
+    "D_WALL_T",
+    "D_WALL_TR",
+    "D_WALL_L",
+    "D_WALL_R",
+    "D_WALL_BL",
+    "D_WALL_B",
+    "D_WALL_BR",
+    "PIT_TOP",
+    "PIT",
+    "KEY_DOOR",
+    "SHUTTER",
+    "SWITCH",
+    "SWITCH_DOWN",
+    "BRAZIER",
+    "CHEST",
+    "CHEST_OPEN",
+    "STAIRS",
+    "TORCH",
     "",
     "",
     "",

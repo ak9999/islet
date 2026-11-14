@@ -9,6 +9,15 @@
 # the first [[table]] in TOML.)
 start = ["OVERWORLD", "START"]
 
+# Fixed messages: become game_data::text::MSG_<NAME>. A blank line (\n\n)
+# starts a new page.
+[messages]
+GOT_KEY = "You found a SMALL KEY! It opens one locked door in this ruin."
+GOT_GRAPPLE = "You got the GRAPPLE!\n\nPut it on A or B in the menu (START). Fire it at a brazier to pull yourself across pits."
+GOT_HEART = "You got a HEART CONTAINER! Your life grew by one heart."
+GOT_GEMS = "You found 20 gems!"
+LOCKED = "The door is locked. You need a small key."
+
 # ---------------------------------------------------------------- tilesets
 # 16×16 metatiles, numbered row by row. `_` marks an unused cell.
 
@@ -67,6 +76,16 @@ tiles = [
     { name = "PATH_H_RIGHT" },
     { name = "DIRT_SPOT" },
     { name = "SIGN", solid = true },
+    { name = "_" },
+    { name = "_" },
+    { name = "_" },
+    # row 6: ruin (dungeon entrance), 3x2
+    { name = "RUIN_0_0", solid = true },
+    { name = "RUIN_1_0", solid = true },
+    { name = "RUIN_2_0", solid = true },
+    { name = "RUIN_0_1", solid = true },
+    { name = "RUIN_DOOR" },
+    { name = "RUIN_2_1", solid = true },
 ]
 
 [[tileset]]
@@ -82,6 +101,34 @@ tiles = [
     { name = "WALL_BL", solid = true },
     { name = "WALL_B", solid = true },
     { name = "WALL_BR", solid = true },
+]
+
+# Flags: solid blocks movement; pit makes the player fall; hook can be
+# grappled (see game_data::TILE_* constants).
+[[tileset]]
+name = "dungeon"
+image = "src/tilesets/dungeon.png"
+tiles = [
+    { name = "D_FLOOR" },
+    { name = "D_WALL_TL", solid = true },
+    { name = "D_WALL_T", solid = true },
+    { name = "D_WALL_TR", solid = true },
+    { name = "D_WALL_L", solid = true },
+    { name = "D_WALL_R", solid = true },
+    { name = "D_WALL_BL", solid = true },
+    { name = "D_WALL_B", solid = true },
+    { name = "D_WALL_BR", solid = true },
+    { name = "PIT_TOP", pit = true },
+    { name = "PIT", pit = true },
+    { name = "KEY_DOOR", solid = true },
+    { name = "SHUTTER", solid = true },
+    { name = "SWITCH" },
+    { name = "SWITCH_DOWN" },
+    { name = "BRAZIER", solid = true, hook = true },
+    { name = "CHEST", solid = true },
+    { name = "CHEST_OPEN", solid = true },
+    { name = "STAIRS" },
+    { name = "TORCH", solid = true },
 ]
 
 # ----------------------------------------------------------------- sprites
@@ -113,6 +160,7 @@ anim = [
 name = "SWORD"
 image = "src/sprites/sword.png"
 frame = [16, 16]
+palette = "weapons"
 
 # Wanderer enemy.
 [[sprite]]
@@ -171,6 +219,45 @@ anim = [
     { name = "POOF", frames = [0, 1, 2, 3, 4, 5], ticks = 4 },
 ]
 
+# --------------------------------------------------------- dungeon sprites
+
+# Item pickups: 0 small key, 1 heart container, 2 grapple.
+[[sprite]]
+name = "ITEM"
+image = "src/sprites/item.png"
+frame = [16, 16]
+
+# Push block.
+[[sprite]]
+name = "BLOCK"
+image = "src/sprites/block.png"
+frame = [16, 16]
+
+# Grapple head: frames 0-3 = up, right, down, left.
+[[sprite]]
+name = "HOOK"
+image = "src/sprites/hook.png"
+frame = [16, 16]
+palette = "weapons"
+
+# Mini-boss (64x64 frames).
+[[sprite]]
+name = "FROG"
+image = "src/sprites/frog.png"
+frame = [64, 64]
+anim = [
+    { name = "IDLE", frames = [0, 1, 2, 3, 4], ticks = 8 },
+]
+
+# Boss (64x64 frames).
+[[sprite]]
+name = "CYCLOPS"
+image = "src/sprites/cyclops.png"
+frame = [64, 64]
+anim = [
+    { name = "WALK", frames = [0, 1, 2, 3, 4, 5], ticks = 8 },
+]
+
 # ---------------------------------------------------------------- villagers
 # One row: standing, facing down/up/left/right (frames 0-3).
 
@@ -218,6 +305,8 @@ tiles = [
     { name = "SWORD_ICON", count = 4 },
     { name = "SHIELD_ICON", count = 4 },
     { name = "SLOT", count = 4 },
+    { name = "KEY_ICON", count = 4 },
+    { name = "GRAPPLE_ICON", count = 4 },
 ]
 
 # -------------------------------------------------------------------- maps
@@ -239,3 +328,7 @@ file = "maps/testroom.tmj"
 [[map]]
 name = "ARENA"
 file = "maps/arena.tmj"
+
+[[map]]
+name = "DUNGEON"
+file = "maps/dungeon.tmj"

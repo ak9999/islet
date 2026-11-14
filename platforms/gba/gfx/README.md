@@ -8,10 +8,10 @@ Generated from `assets/` and already checked against the GBA limits (15 colours 
 - `../src/generated/gfx.rs`: palettes and agb `TileSet`/`Sprite` wrappers for the data.
 
 ```text
-metatiles: 51 used of 64 ids
-background palettes: 6 of 16
-sprites: 11 (23 animations)
-sprite palettes: 11 of 16
-maps: 4 (19 rooms)
-desktop atlas: 256×256
+metatiles: 77 used of 96 ids
+background palettes: 8 of 16
+sprites: 16 (25 animations)
+sprite palettes: 15 of 16
+maps: 5 (31 rooms)
+desktop atlas: 256×1024
 ```

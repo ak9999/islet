@@ -95,3 +95,8 @@ thing sign 24 15 text="WELCOME TO ISLET\n\nA quiet village on a small island. Mi
 thing npc 17 11 sprite=oldman text="The woods are full of monsters these days. Press A to swing your sword, and hold B to raise your shield."
 thing npc 27 10 sprite=woman text="Press START to open the menu. There you can choose which item goes on the A button and which on B."
 thing npc 18 15 sprite=villager text="They say there's an old ruin somewhere on this island.\n\nNobody who went in came back with all their gems!"
+; the ruin entrance (M7) in the top-right room (3,0)
+stamp RUIN 3 2 RUIN_0_0 RUIN_1_0 RUIN_2_0 RUIN_0_1 RUIN_DOOR RUIN_2_1
+place RUIN 51 1
+warp 52 2 1 1 DUNGEON ENTRANCE
+spawn RUIN_EXIT 52 3 down

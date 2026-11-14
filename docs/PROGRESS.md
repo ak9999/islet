@@ -245,3 +245,29 @@
 
 **Deferred / open**
 - The house could use furniture; NPCs don't walk around yet.
+
+## M7 — Dungeon mechanics (2026-11-14)
+
+**Done**
+- A 10-room ruin with small keys and locked doors, chests, push block plus floor
+  switch, pits, doors that shut behind you, a one-way shutter mode, the
+  grapple (dungeon item), a mini-boss (frog), a boss (cyclops), a heart
+  container, and stairs out. The overworld has a ruin entrance.
+- Art: dungeon tileset (green stone walls, pits, keyhole door, shutter,
+  switch, brazier, chest, stairs, torches), ruin entrance, block, grapple
+  head, key and grapple icons, boss sprites (64×64), item pickups.
+- assetc: pit/hook tile flags, chest/key_door/shutter/switch/block objects,
+  frog/cyclops enemies, automatic persistence-flag numbering, `[messages]`.
+- HUD shows the key count in the dungeon; the pause menu got taller for 3 items.
+
+**Verified**
+- Acceptance: `tests/dungeon.rs`, a walkthrough bot, completes the ruin from
+  the entrance to the stairs out in 4,122 ticks without dying. It checks every
+  mechanic on the way (keys spent, the switch opening the shutter, the shutters
+  shutting, the grapple crossing the pits, +1 heart). Recorded as `m7_dungeon.replay`.
+- GBA: all 5 golden replays match, including the full dungeon. Worst frame
+  during the dungeon run: about 199 of 228 scanlines (opening the pause menu). The
+  boss renders correctly (rebuilt from VRAM).
+- Two bugs found by looking at screenshots: a stray panel square inside the
+  sword sprite (from M6's icon change) and a boss that was invisible half
+  the time (its hurt flicker). Both fixed.

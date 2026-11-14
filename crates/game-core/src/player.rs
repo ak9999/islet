@@ -261,6 +261,17 @@ impl Player {
         self.y = y;
     }
 
+    /// Move along `dir` at `speed`, stopping at walls (the grapple pull).
+    pub fn push<C: Collide>(&mut self, room: &C, dir: Dir, speed: Fx) {
+        let (vx, vy) = dir.vector();
+        if vx != 0 {
+            self.move_axis(room, Axis::X, vx, speed);
+        }
+        if vy != 0 {
+            self.move_axis(room, Axis::Y, vy, speed);
+        }
+    }
+
     /// Keep the walk animation running without moving (room transitions).
     pub fn animate_walk(&mut self) {
         self.play_walk();

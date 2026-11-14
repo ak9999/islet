@@ -1,0 +1,92 @@
+; The ruin (M7 dungeon): 4x3 rooms, 10 in use. Generated once by a helper
+; script; convert with `python3 tools/mapdraft.py assets/maps/drafts/dungeon.txt`.
+; Route: entrance -> west (key 1) -> unlock north -> hub (block onto switch
+; opens the east shutter) -> east fight room (key 2) -> pits -> entrance ->
+; hub -> mini-boss -> grapple room -> hub (grapple over the pits) -> north
+; (key 2 opens the boss door) -> boss -> heart container -> stairs out.
+map dungeon 4 3
+tilesets overworld interior dungeon
+legend
+. D_FLOOR
+q D_WALL_TL
+w D_WALL_T
+e D_WALL_TR
+a D_WALL_L
+d D_WALL_R
+z D_WALL_BL
+x D_WALL_B
+c D_WALL_BR
+_ PIT_TOP
+o PIT
+K KEY_DOOR
+S SHUTTER
+s SWITCH
+B BRAZIER
+C CHEST
+= STAIRS
+t TORCH
+grid
+qwwwwwwwwwwwwweqwwwwwwwwwwwwweqwwwwwwwwwwwwwewwwwwwwwwwwwwww
+a.............da.............da.....t=t.....dwwwwwwwwwwwwwww
+a.....t.t.....da.t.........t.da.....t.t.....dwwwwwwwwwwwwwww
+a......C......da.............da.............dwwwwwwwwwwwwwww
+a.............da.............K..............dwwwwwwwwwwwwwww
+a.............da.............da.............dwwwwwwwwwwwwwww
+a.............da.t.........t.da.............dwwwwwwwwwwwwwww
+a.............da.............da.............dwwwwwwwwwwwwwww
+zxxxxxx.xxxxxxczxxxxxx.xxxxxxczxxxxxxxxxxxxxcwwwwwwwwwwwwwww
+qwwwwww.wwwwwweqwwwwwB.wwwwwweqwwwwwwwwwwwwweqwwwwwwwwwwwwwe
+a.t.........t.da.............da.............da.............d
+a.............da_____________da..........C..da.....t.t.....d
+a.............daoooooooooooooda.............da.............d
+a............................S......................C......d
+a.............da.............da.............da.............d
+a.............da.............da.............da.....t.t.....d
+a.t.........t.da.............da.............da.............d
+zxxxxxxxxxxxxxczxxxxBx.xxxxxxczxxxxxx.xxxxxxczxxxxxxxxxxxxxc
+qwwwwwwwwwwwwweqwwwwwwKwwwwwweqwwwwww.wwwwwwewwwwwwwwwwwwwww
+a.............da.............da.............dwwwwwwwwwwwwwww
+a..C..........da..t.......t..da.____..____..dwwwwwwwwwwwwwww
+a.............da.............da.oooo..oooo..dwwwwwwwwwwwwwww
+a...................................._______dwwwwwwwwwwwwwww
+a.............da.............da.____.ooooooodwwwwwwwwwwwwwww
+a.............da.............da.oooo........dwwwwwwwwwwwwwww
+a.............da.............da..........C..dwwwwwwwwwwwwwww
+zxxxxxxxxxxxxxczxxxxxx.xxxxxxczxxxxxxxxxxxxxcwwwwwwwwwwwwwww
+
+spawn ENTRANCE 22 24 up
+warp 22 26 1 1 OVERWORLD RUIN_EXIT
+; west room
+thing chest 3 20 contents=key
+thing enemy 6 23 type=slime
+thing enemy 10 21 type=slime
+thing key_door 22 18
+; pits room
+thing chest 41 25 contents=gems
+; hub: push the block right onto the switch to open the east shutter
+thing block 19 15
+thing switch 23 15
+thing shutter 29 13 mode=switch
+; east fight room: doors shut until the enemies are gone
+thing shutter 30 13 mode=clear
+thing shutter 37 17 mode=clear
+thing chest 41 11 contents=key
+thing enemy 34 15 type=beast
+thing enemy 40 15 type=octopus
+thing enemy 37 12 type=slime
+; treasure room
+thing chest 52 13 contents=gems
+; mini-boss
+thing shutter 14 13 mode=clear
+thing shutter 7 9 mode=clear
+thing enemy 5 11 type=frog
+; grapple room
+thing chest 7 3 contents=grapple
+; north room: locked boss door
+thing key_door 29 4
+thing enemy 19 6 type=octopus
+; boss room: stairs out open after the boss
+thing shutter 30 4 mode=clear
+thing shutter 37 2 mode=clear
+thing enemy 35 3 type=cyclops
+warp 37 1 1 1 OVERWORLD RUIN_EXIT

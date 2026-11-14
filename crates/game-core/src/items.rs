@@ -11,11 +11,13 @@ pub enum Item {
     Sword = 1,
     /// Raise while held.
     Shield = 2,
+    /// Fire at a brazier to cross pits (the dungeon item).
+    Grapple = 3,
 }
 
 impl Item {
     /// Every real item, in menu order.
-    pub const ALL: [Item; 2] = [Item::Sword, Item::Shield];
+    pub const ALL: [Item; 3] = [Item::Sword, Item::Shield, Item::Grapple];
 
     /// Menu name.
     pub const fn name(self) -> &'static str {
@@ -23,6 +25,7 @@ impl Item {
             Item::None => "",
             Item::Sword => "SWORD",
             Item::Shield => "SHIELD",
+            Item::Grapple => "GRAPPLE",
         }
     }
 
@@ -32,6 +35,7 @@ impl Item {
             Item::None => None,
             Item::Sword => Some(game_data::ui::SWORD_ICON),
             Item::Shield => Some(game_data::ui::SHIELD_ICON),
+            Item::Grapple => Some(game_data::ui::GRAPPLE_ICON),
         }
     }
 }

@@ -3,7 +3,7 @@
 //! UI tile ids (`u8`): font, box pieces, icons.
 
 /// Number of UI tiles.
-pub const COUNT: usize = 140;
+pub const COUNT: usize = 148;
 
 pub const EMPTY: u8 = 0;
 pub const BOX_TL: u8 = 1;
@@ -24,3 +24,5 @@ pub const GEM: u8 = 124;
 pub const SWORD_ICON: u8 = 128;
 pub const SHIELD_ICON: u8 = 132;
 pub const SLOT: u8 = 136;
+pub const KEY_ICON: u8 = 140;
+pub const GRAPPLE_ICON: u8 = 144;

@@ -11,18 +11,18 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 5,
- "nextobjectid": 30,
+ "nextobjectid": 32,
  "tilesets": [
   {
    "firstgid": 1,
    "source": "tilesets/overworld.tsj"
   },
   {
-   "firstgid": 49,
+   "firstgid": 57,
    "source": "tilesets/interior.tsj"
   },
   {
-   "firstgid": 65,
+   "firstgid": 73,
    "source": "tilesets/collision.tsj"
   }
  ],
@@ -149,9 +149,9 @@
     1,
     1,
     1,
-    1,
-    1,
-    1,
+    49,
+    50,
+    51,
     1,
     1,
     9,
@@ -209,9 +209,9 @@
     6,
     1,
     9,
-    1,
-    5,
-    1,
+    52,
+    53,
+    54,
     1,
     1,
     1,
@@ -7095,6 +7095,47 @@
        "name": "text",
        "type": "string",
        "value": "They say there's an old ruin somewhere on this island.\n\nNobody who went in came back with all their gems!"
+      }
+     ]
+    },
+    {
+     "id": 30,
+     "name": "",
+     "type": "warp",
+     "x": 832,
+     "y": 32,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "map",
+       "type": "string",
+       "value": "DUNGEON"
+      },
+      {
+       "name": "spawn",
+       "type": "string",
+       "value": "ENTRANCE"
+      }
+     ]
+    },
+    {
+     "id": 31,
+     "name": "RUIN_EXIT",
+     "type": "spawn",
+     "x": 832,
+     "y": 48,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "down"
       }
      ]
     }

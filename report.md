@@ -141,3 +141,13 @@ Fixed-point maths (`Fx`), button input (`Buttons`), `FrameView`, and a player bo
 - **Menu:** START opens the inventory. Pick an item and press A or B to put it on that button (try swapping sword and shield).
 - **Game over:** if your hearts run out, a GAME OVER screen lets you continue from your last entrance.
 - The HUD and all text look the same on desktop and GBA, because the core builds the UI as a grid of tiles that both platforms simply draw.
+
+---
+
+# Milestone 7 report: dungeon
+
+**Status: done.** There's a complete dungeon, "the ruin", entered from the top-right corner of the overworld.
+
+- **Inside:** 10 rooms with small keys and locked doors (walk into a locked door to use a key), chests, a crate to push onto a floor switch, pits to fall into, rooms whose doors slam shut until you beat every enemy, a giant frog mini-boss, the **grapple** (put it on a button in the menu, then fire it at a brazier to pull yourself across pits), a cyclops boss, a heart container, and stairs back outside.
+- **Proven completable:** a test bot plays it from the entrance to the exit without dying (about 69 seconds), on PC and identically on the GBA. Watch it: `ISLET_REPLAY=crates/game-core/tests/replays/m7_dungeon.replay cargo xtask run`.
+- **GBA:** the 64×64 bosses render correctly, and the busiest frame (opening the menu) still fits within a single frame.

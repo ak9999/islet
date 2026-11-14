@@ -2,7 +2,7 @@
 # M5 acceptance fight, recorded by tests/fight.rs (RECORD_FIGHT=1):
 # clear the ARENA (slime, beast, octopus).
 #! start ARENA START
-#! hash 0x06c05639
+#! hash 0x81a75920
 22 DOWN
 1 A
 1 -

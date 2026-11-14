@@ -28,11 +28,19 @@ guard = "vendor/ninja_adventure/Ui/Skill Icon/Items & Weapon/Guard.png"
 oldman = "vendor/ninja_adventure/Actor/Character/OldMan/SpriteSheet.png"
 woman = "vendor/ninja_adventure/Actor/Character/Woman/SpriteSheet.png"
 villager = "vendor/ninja_adventure/Actor/Character/Villager/SpriteSheet.png"
+dtiles = "vendor/ninja_adventure/Backgrounds/Tilesets/TilesetDungeon.png"
+hole = "vendor/ninja_adventure/Backgrounds/Tilesets/TilesetHole.png"
+chest = "vendor/ninja_adventure/Items/Treasure/LittleTreasureChest.png"
+goldkey = "vendor/ninja_adventure/Items/Treasure/GoldKey.png"
+kunai = "vendor/ninja_adventure/FX/Projectile/Kunai.png"
+hook = "vendor/ninja_adventure/Ui/Skill Icon/Items & Weapon/Hook.png"
+frog = "vendor/ninja_adventure/Actor/Boss/GiantFrog/Idle40x40.png"
+cyclop = "vendor/ninja_adventure/Actor/Boss/DemonCyclop/Walk.png"
 
 # ------------------------------------------------------------------ overworld
 [[image]]
 out = "src/tilesets/overworld.png"
-grid = [8, 6]
+grid = [8, 7]
 
 [[image.cell]]
 pos = [0, 0]
@@ -244,6 +252,36 @@ pos = [4, 5]
 note = "SIGN"
 layers = ["floor 0 12", "element 13 0"]
 
+[[image.cell]]
+pos = [0, 6]
+note = "RUIN_0_0"
+layers = ["floor 0 12", "house 0 8"]
+
+[[image.cell]]
+pos = [1, 6]
+note = "RUIN_1_0"
+layers = ["floor 0 12", "house 1 8"]
+
+[[image.cell]]
+pos = [2, 6]
+note = "RUIN_2_0"
+layers = ["floor 0 12", "house 2 8"]
+
+[[image.cell]]
+pos = [3, 6]
+note = "RUIN_0_1"
+layers = ["floor 0 12", "house 0 9"]
+
+[[image.cell]]
+pos = [4, 6]
+note = "RUIN_DOOR"
+layers = ["floor 0 12", "house 1 9"]
+
+[[image.cell]]
+pos = [5, 6]
+note = "RUIN_2_1"
+layers = ["floor 0 12", "house 2 9"]
+
 # ---------------------------------------------------------------------- hero
 [[image]]
 out = "src/sprites/player.png"
@@ -328,19 +366,19 @@ grid = [4, 1]
 
 [[image.cell]]
 pos = [0, 0]
-layers = ["nine px 4 4 8 8", "sword px 0 0 6 16 at 5 0"]
+layers = ["sword px 0 0 6 16 at 5 0"]
 
 [[image.cell]]
 pos = [1, 0]
-layers = ["nine px 4 4 8 8", "sword px 0 0 6 16 at 0 5 rot90"]
+layers = ["sword px 0 0 6 16 at 0 5 rot90"]
 
 [[image.cell]]
 pos = [2, 0]
-layers = ["nine px 4 4 8 8", "sword px 0 0 6 16 at 5 0 rot180"]
+layers = ["sword px 0 0 6 16 at 5 0 rot180"]
 
 [[image.cell]]
 pos = [3, 0]
-layers = ["nine px 4 4 8 8", "sword px 0 0 6 16 at 0 5 rot270"]
+layers = ["sword px 0 0 6 16 at 0 5 rot270"]
 
 # Pickups: heart (frame 0) and gem (frame 1).
 [[image]]
@@ -355,13 +393,14 @@ layers = ["iconheart px 0 0 14 12 at 1 2"]
 pos = [1, 0]
 layers = ["gem 0 0"]
 
+
 # ----------------------------------------------------------------------- UI
 # 8×8 UI tiles: box frame, cursor, the font (ASCII 32-127, recoloured cream
 # and drawn on the box fill, so text always sits on an opaque panel),
 # and 16×16 icons stored as 4 consecutive tiles (TL, TR, BL, BR).
 [[image]]
 out = "src/ui/ui.png"
-grid = [16, 9]
+grid = [16, 10]
 cell_size = 8
 
 [[image.cell]]
@@ -917,6 +956,40 @@ layers = ["nine px 4 4 8 8", "slot px 0 8 8 8"]
 pos = [11, 8]
 layers = ["nine px 4 4 8 8", "slot px 8 8 8 8"]
 
+[[image.cell]]
+pos = [12, 8]
+note = "KEY_ICON"
+layers = ["nine px 4 4 8 8", "goldkey px 0 0 6 4 at 2 4"]
+
+[[image.cell]]
+pos = [13, 8]
+layers = ["nine px 4 4 8 8", "goldkey px 6 0 6 4 at 0 4"]
+
+[[image.cell]]
+pos = [14, 8]
+layers = ["nine px 4 4 8 8", "goldkey px 0 4 6 4 at 2 0"]
+
+[[image.cell]]
+pos = [15, 8]
+layers = ["nine px 4 4 8 8", "goldkey px 6 4 6 4 at 0 0"]
+
+[[image.cell]]
+pos = [0, 9]
+note = "GRAPPLE_ICON"
+layers = ["nine px 4 4 8 8", "hook px 4 4 8 8"]
+
+[[image.cell]]
+pos = [1, 9]
+layers = ["nine px 4 4 8 8", "hook px 12 4 8 8"]
+
+[[image.cell]]
+pos = [2, 9]
+layers = ["nine px 4 4 8 8", "hook px 4 12 8 8"]
+
+[[image.cell]]
+pos = [3, 9]
+layers = ["nine px 4 4 8 8", "hook px 12 12 8 8"]
+
 # ------------------------------------------------------------------ villagers
 # Only row 0 (standing, facing down/up/left/right).
 [[image]]
@@ -930,3 +1003,213 @@ copy = ["woman", 0, 0, 64, 16]
 [[image]]
 out = "src/sprites/villager.png"
 copy = ["villager", 0, 0, 64, 16]
+
+# ------------------------------------------------------------------ dungeon
+[[image]]
+out = "src/tilesets/dungeon.png"
+grid = [8, 3]
+
+[[image.cell]]
+pos = [0, 0]
+note = "D_FLOOR"
+layers = ["ifloor 12 7"]
+
+[[image.cell]]
+pos = [1, 0]
+note = "D_WALL_TL"
+layers = ["ifloor 12 7", "iwall 5 6"]
+
+[[image.cell]]
+pos = [2, 0]
+note = "D_WALL_T"
+layers = ["ifloor 12 7", "iwall 8 6"]
+
+[[image.cell]]
+pos = [3, 0]
+note = "D_WALL_TR"
+layers = ["ifloor 12 7", "iwall 9 6"]
+
+[[image.cell]]
+pos = [4, 0]
+note = "D_WALL_L"
+layers = ["ifloor 12 7", "iwall 5 7"]
+
+[[image.cell]]
+pos = [5, 0]
+note = "D_WALL_R"
+layers = ["ifloor 12 7", "iwall 9 7"]
+
+[[image.cell]]
+pos = [6, 0]
+note = "D_WALL_BL"
+layers = ["ifloor 12 7", "iwall 5 10"]
+
+[[image.cell]]
+pos = [7, 0]
+note = "D_WALL_B"
+layers = ["ifloor 12 7", "iwall 8 10"]
+
+[[image.cell]]
+pos = [0, 1]
+note = "D_WALL_BR"
+layers = ["ifloor 12 7", "iwall 9 10"]
+
+[[image.cell]]
+pos = [1, 1]
+note = "PIT_TOP"
+layers = ["ifloor 12 7", "hole 1 0"]
+
+[[image.cell]]
+pos = [2, 1]
+note = "PIT"
+layers = ["ifloor 12 7", "hole 1 1"]
+
+[[image.cell]]
+pos = [3, 1]
+note = "KEY_DOOR"
+layers = ["ifloor 12 7", "dtiles 0 0"]
+
+[[image.cell]]
+pos = [4, 1]
+note = "SHUTTER"
+layers = ["ifloor 12 7", "dtiles 8 3"]
+
+[[image.cell]]
+pos = [5, 1]
+note = "SWITCH"
+layers = ["ifloor 12 7", "dtiles 0 1"]
+
+[[image.cell]]
+pos = [6, 1]
+note = "SWITCH_DOWN"
+layers = ["ifloor 12 7", "dtiles 1 1"]
+
+[[image.cell]]
+pos = [7, 1]
+note = "BRAZIER"
+layers = ["ifloor 12 7", "dtiles 2 2"]
+
+[[image.cell]]
+pos = [0, 2]
+note = "CHEST"
+layers = ["ifloor 12 7", "chest px 0 0 16 16"]
+
+[[image.cell]]
+pos = [1, 2]
+note = "CHEST_OPEN"
+layers = ["ifloor 12 7", "chest px 16 0 16 16"]
+
+[[image.cell]]
+pos = [2, 2]
+note = "STAIRS"
+layers = ["ifloor 12 7", "element 6 12"]
+
+[[image.cell]]
+pos = [3, 2]
+note = "TORCH"
+layers = ["ifloor 12 7", "dtiles 3 2"]
+
+
+# ------------------------------------------------------------- dungeon sprites
+[[image]]
+out = "src/sprites/block.png"
+grid = [1, 1]
+
+[[image.cell]]
+pos = [0, 0]
+layers = ["dtiles 2 1"]
+
+# Grapple head (a kunai): frames 0-3 pointing up, right, down, left.
+[[image]]
+out = "src/sprites/hook.png"
+grid = [4, 1]
+
+[[image.cell]]
+pos = [0, 0]
+layers = ["kunai px 0 0 14 5 at 5 1 rot270"]
+
+[[image.cell]]
+pos = [1, 0]
+layers = ["kunai px 0 0 14 5 at 1 5"]
+
+[[image.cell]]
+pos = [2, 0]
+layers = ["kunai px 0 0 14 5 at 5 1 rot90"]
+
+[[image.cell]]
+pos = [3, 0]
+layers = ["kunai px 0 0 14 5 at 1 5 rot180"]
+
+# Mini-boss: 40x40 frames centred low in 64x64 GBA sprites.
+[[image]]
+out = "src/sprites/frog.png"
+grid = [5, 1]
+cell_size = 64
+
+[[image.cell]]
+pos = [0, 0]
+layers = ["frog px 0 0 40 40 at 12 24"]
+
+[[image.cell]]
+pos = [1, 0]
+layers = ["frog px 40 0 40 40 at 12 24"]
+
+[[image.cell]]
+pos = [2, 0]
+layers = ["frog px 80 0 40 40 at 12 24"]
+
+[[image.cell]]
+pos = [3, 0]
+layers = ["frog px 120 0 40 40 at 12 24"]
+
+[[image.cell]]
+pos = [4, 0]
+layers = ["frog px 160 0 40 40 at 12 24"]
+
+# Boss: 50x50 walk frames in 64x64 GBA sprites.
+[[image]]
+out = "src/sprites/cyclops.png"
+grid = [6, 1]
+cell_size = 64
+
+[[image.cell]]
+pos = [0, 0]
+layers = ["cyclop px 0 0 50 50 at 7 14"]
+
+[[image.cell]]
+pos = [1, 0]
+layers = ["cyclop px 50 0 50 50 at 7 14"]
+
+[[image.cell]]
+pos = [2, 0]
+layers = ["cyclop px 100 0 50 50 at 7 14"]
+
+[[image.cell]]
+pos = [3, 0]
+layers = ["cyclop px 150 0 50 50 at 7 14"]
+
+[[image.cell]]
+pos = [4, 0]
+layers = ["cyclop px 200 0 50 50 at 7 14"]
+
+[[image.cell]]
+pos = [5, 0]
+layers = ["cyclop px 250 0 50 50 at 7 14"]
+
+
+# Item pickups: 0 small key, 1 heart container, 2 grapple.
+[[image]]
+out = "src/sprites/item.png"
+grid = [3, 1]
+
+[[image.cell]]
+pos = [0, 0]
+layers = ["goldkey px 0 0 12 8 at 2 4"]
+
+[[image.cell]]
+pos = [1, 0]
+layers = ["hearts px 64 0 16 16"]
+
+[[image.cell]]
+pos = [2, 0]
+layers = ["hook px 4 4 16 16"]

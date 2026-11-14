@@ -300,3 +300,38 @@ the 16 palettes with the world (6 used).
   `Game::new` starts in play (tests and replays). On the GBA, how long the
   title was shown is mixed into the RNG seed (its only entropy source).
 - Death now leads to a GAME OVER screen; START continues from the last spawn.
+
+## D-029 — Dungeon design and mechanics (M7)
+
+- **The ruin**: 4×3 rooms, 10 in use, entered from the overworld's top-right
+  room. Route: west room (key 1) → unlock north → hub (block onto switch
+  opens the east shutter) → east fight room (key 2; doors shut behind you) →
+  pit room → entrance → hub → mini-boss frog (doors shut) → grapple chest →
+  hub (grapple to the brazier over the pits) → north room (key 2 opens the
+  boss door) → cyclops boss → heart container → stairs out. The hub has a
+  second brazier at the bottom so you can never get stuck above the pits.
+- **Persistence flags**: 256 bits in `Game`, numbered by assetc
+  (`maps::FLAG_COUNT`): chests, locked doors, bosses (+1 for their heart
+  container). Rooms reapply them when loaded. Collision across a room edge
+  treats an unlocked door in the neighbour as open.
+- **Tile flags**: solid, pit and hook (bits 0–2), set per tile in the manifest.
+  Entities treat pits as walls; the player falls in (32 ticks), loses half a
+  heart and reappears where they entered the room (or last landed with the
+  grapple).
+- **Shutters**: `switch` (open while a block is on the room's switch; the map
+  shows them closed), `clear` (closed while enemies live; the map shows them
+  open, so you can walk in and they shut behind you), `oneway`. A shutter
+  never closes on the player.
+- **Locked doors** open after 12 ticks of pushing with a key; without a key,
+  a hint appears after 40 ticks. **Blocks** slide one tile after 16 ticks of
+  pushing if the next cell is free; they reset when you leave the room.
+- **Grapple** (the dungeon item, on A or B): the hook flies up to 96 px; a
+  brazier pulls the player across (pits ignored mid-flight); walls send it
+  back; enemies take a hit.
+- **Bosses** use 64×64 sprites (GBA's largest). The frog jumps (it can't be
+  hit mid-air). The cyclops walks at you and throws rocks in 4 directions; it
+  has 10 HP and gets pushed back less.
+- An enemy's hurt flicker is now short (first 12 of 20 ticks, every 2): with
+  the old one, a boss under attack was invisible half the time.
+- Item messages come from `[messages]` in the manifest (`MSG_*`). The item
+  is held above the player's head while its message shows.

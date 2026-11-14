@@ -88,8 +88,8 @@ pub struct TileInfo {
     pub tilesets: BTreeMap<String, (u32, u32)>,
     /// Per global id: named (used) in the manifest?
     pub used: Vec<bool>,
-    /// Per global id: solid?
-    pub solid: Vec<bool>,
+    /// Per global id: flags (bit 0 solid, bit 1 pit, bit 2 hook).
+    pub flags: Vec<u8>,
 }
 
 /// One compiled room.
@@ -162,11 +162,26 @@ pub struct MapOut {
 
 /// Object types the game understands. Unknown types are errors, so typos
 /// in Tiled are caught at build time.
-pub const KNOWN_THINGS: &[&str] = &["enemy", "npc", "sign"];
+pub const KNOWN_THINGS: &[&str] =
+    &["enemy", "npc", "sign", "chest", "key_door", "shutter", "switch", "block"];
+
+/// How many persistence flags a thing needs (chests, locked doors, bosses).
+pub fn flags_needed(t: &ThingOut) -> u16 {
+    match t.kind.as_str() {
+        "chest" | "key_door" => 1,
+        "enemy" => match t.props.get("type").map(|s| s.to_ascii_lowercase()).as_deref() {
+            Some("frog") => 1,
+            Some("cyclops") => 2,
+            _ => 0,
+        },
+        _ => 0,
+    }
+}
 
 /// `(kind, a, b)` for a thing, matching `game_data::things`. `text_id` is
-/// the id of the thing's `text` property (for NPCs and signs).
-pub fn thing_code(t: &ThingOut, text_id: u16) -> Result<(u8, u16, u16), String> {
+/// the id of the thing's `text` property (for NPCs and signs); `flag` its
+/// first persistence flag (see `flags_needed`).
+pub fn thing_code(t: &ThingOut, text_id: u16, flag: u16) -> Result<(u8, u16, u16), String> {
     let text = || -> Result<(), String> {
         let txt = t.props.get("text").ok_or("needs a `text` property")?;
         crate::ui_text::wrap_text(txt).map(|_| ())
@@ -197,14 +212,48 @@ pub fn thing_code(t: &ThingOut, text_id: u16) -> Result<(u8, u16, u16), String> 
                 "slime" => 0,
                 "beast" => 1,
                 "octopus" => 2,
+                "frog" => 3,
+                "cyclops" => 4,
                 _ => {
                     return Err(format!(
-                        "enemy `type` must be slime, beast or octopus, not `{ty}`"
+                        "enemy `type` must be slime, beast, octopus, frog or cyclops, not `{ty}`"
                     ));
                 }
             };
-            Ok((1, a, 0))
+            Ok((1, a, if a >= 3 { flag } else { 0 }))
         }
+        "chest" => {
+            let c = t.props.get("contents").map(|s| s.to_ascii_lowercase()).unwrap_or_default();
+            let a = match c.as_str() {
+                "key" => 0,
+                "grapple" => 1,
+                "heart" => 2,
+                "gems" => 3,
+                _ => {
+                    return Err(format!(
+                        "chest `contents` must be key, grapple, heart or gems, not `{c}`"
+                    ));
+                }
+            };
+            Ok((4, a, flag))
+        }
+        "key_door" => Ok((5, 0, flag)),
+        "shutter" => {
+            let m = t.props.get("mode").map(|s| s.to_ascii_lowercase()).unwrap_or_default();
+            let a = match m.as_str() {
+                "switch" => 0,
+                "clear" => 1,
+                "oneway" => 2,
+                _ => {
+                    return Err(format!(
+                        "shutter `mode` must be switch, clear or oneway, not `{m}`"
+                    ));
+                }
+            };
+            Ok((6, a, 0))
+        }
+        "switch" => Ok((7, 0, 0)),
+        "block" => Ok((8, 0, 0)),
         other => Err(format!("unknown thing `{other}`")),
     }
 }
@@ -401,14 +450,14 @@ pub fn compile_map(
                             0
                         }
                     };
-                    let mut solid = info.solid.get(id as usize).copied().unwrap_or(true);
+                    let mut f = info.flags.get(id as usize).copied().unwrap_or(1);
                     match collision[i] {
-                        Some(COLLISION_SOLID) => solid = true,
-                        Some(_) => solid = false,
+                        Some(COLLISION_SOLID) => f |= 1,
+                        Some(_) => f &= !1,
                         None => {}
                     }
                     tiles.push(id as u8);
-                    flags.push(u8::from(solid));
+                    flags.push(f);
                 }
             }
             rooms.push(RoomOut { tiles, flags });

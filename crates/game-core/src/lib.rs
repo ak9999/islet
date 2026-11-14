@@ -18,6 +18,7 @@
 
 pub mod color;
 mod combat;
+pub mod dungeon;
 pub mod entity;
 pub mod fx;
 pub mod hash;
@@ -145,6 +146,11 @@ pub enum Mode {
         /// Selected item row.
         cursor: u8,
     },
+    /// Fell into a pit.
+    Falling {
+        /// Ticks elapsed.
+        t: u8,
+    },
 }
 
 /// The entire game state. Everything lives inline (fixed size, no heap), so
@@ -176,6 +182,18 @@ pub struct Game {
     inventory: items::Inventory,
     /// HUD and menus, rebuilt every tick.
     ui: ui::UiLayer,
+    /// Persistence flags (opened chests, unlocked doors, beaten bosses).
+    flags: [u8; dungeon::FLAG_BYTES],
+    /// Small keys held.
+    keys: u8,
+    /// Ticks spent pushing against something (doors, blocks).
+    push_ticks: u8,
+    /// Item shown above the player's head during a chest message (frame + 1).
+    show_item: u8,
+    /// Where the player entered the current room (pit respawn).
+    room_entry: (Fx, Fx, Dir),
+    /// The grapple.
+    hook: dungeon::Hook,
     /// Rebuilt at the end of every tick; `frame()` hands out a view of it.
     sprites: SpriteList,
 }
@@ -214,6 +232,12 @@ impl Game {
             peaceful: false,
             inventory: items::Inventory::default(),
             ui: ui::UiLayer::default(),
+            flags: [0; dungeon::FLAG_BYTES],
+            keys: 0,
+            push_ticks: 0,
+            show_item: 0,
+            room_entry: (Fx::ZERO, Fx::ZERO, Dir::Down),
+            hook: dungeon::Hook::default(),
             sprites: SpriteList::new(),
         };
         g.enter_spawn(map, spawn);
@@ -258,6 +282,7 @@ impl Game {
             Mode::Title { t } => self.tick_title(t),
             Mode::Dialogue(d) => self.tick_dialogue(d),
             Mode::Pause { cursor } => self.tick_pause(cursor),
+            Mode::Falling { t } => self.tick_falling(t),
         };
         self.build_sprites();
         self.build_ui();
@@ -290,6 +315,8 @@ impl Game {
         self.player = Player::new_facing(sp.x.into(), sp.y.into(), Dir::from_u8(sp.facing));
         self.on_warp = self.warp_under_player().is_some();
         self.respawn = (map, spawn);
+        self.room_entry = (self.player.x, self.player.y, self.player.facing);
+        self.hook = dungeon::Hook::default();
         self.spawn_room_entities();
     }
 
@@ -298,8 +325,11 @@ impl Game {
     fn spawn_room_entities(&mut self) {
         self.entities.clear();
         let room = self.room_index();
+        let flags = self.flags;
+        let defeated =
+            |f: u16| flags.get(usize::from(f >> 3)).is_some_and(|b| b & (1 << (f & 7)) != 0);
         if let Some(md) = self.map_data() {
-            self.entities.spawn_from_map(md, room, !self.peaceful);
+            self.entities.spawn_from_map(md, room, !self.peaceful, defeated);
         }
         // Villagers block their tile, like a wall.
         for e in self.entities.slots.iter().filter(|e| e.kind == entity::Kind::Npc) {
@@ -312,6 +342,7 @@ impl Game {
                 world::TileFlags(flags.0 | world::TileFlags::SOLID.0),
             );
         }
+        self.apply_room_state();
     }
 
     /// Turn enemies off (or back on, from the next room). For tests that are
@@ -332,15 +363,33 @@ impl Game {
         if self.input.pressed.contains(Buttons::START) {
             return Mode::Pause { cursor: 0 };
         }
-        if self.input.pressed.contains(Buttons::A)
-            && self.player.swing == 0
-            && let Some(text) = self.talk_target()
+        if self.input.pressed.contains(Buttons::A) && self.player.swing == 0 && self.hook.phase == 0
         {
-            return Mode::Dialogue(modes::Dialogue::new(text));
+            if let Some(chest) = self.chest_in_front() {
+                return self.open_chest(chest);
+            }
+            if let Some(text) = self.talk_target() {
+                return Mode::Dialogue(modes::Dialogue::new(text));
+            }
         }
-        let area = Area { room: &self.room, map, rx: self.rx.into(), ry: self.ry.into() };
-        self.player.update(&self.input, &area, self.inventory.a, self.inventory.b);
+        if self.hook.phase != 0 {
+            self.tick_hook();
+        } else if !self.try_fire_hook() {
+            let area = Area {
+                room: &self.room,
+                map,
+                rx: self.rx.into(),
+                ry: self.ry.into(),
+                flags: &self.flags,
+            };
+            self.player.update(&self.input, &area, self.inventory.a, self.inventory.b);
+        }
         if let Some(mode) = self.combat() {
+            return mode;
+        }
+        if self.hook.phase == 0
+            && let Some(mode) = self.dungeon_tick()
+        {
             return mode;
         }
         if let Some(s) = self.start_scroll() {
@@ -378,6 +427,8 @@ impl Game {
         // Enemies vanish during the scroll; the new room's appear after it.
         self.entities.clear();
         self.player.swing = 0;
+        self.hook = dungeon::Hook::default();
+        self.push_ticks = 0;
 
         // Same spot in new-room coordinates, then just inside the edge.
         let from = (
@@ -408,6 +459,7 @@ impl Game {
         self.player.animate_walk();
         if s.t >= s.frames() {
             self.on_warp = self.warp_under_player().is_some();
+            self.room_entry = (self.player.x, self.player.y, self.player.facing);
             self.spawn_room_entities();
             Mode::Play
         } else {
@@ -508,6 +560,11 @@ impl Game {
         self.hud
     }
 
+    /// Small keys held.
+    pub const fn keys_held(&self) -> u8 {
+        self.keys
+    }
+
     /// Items and A/B assignment.
     pub const fn inventory(&self) -> items::Inventory {
         self.inventory
@@ -583,6 +640,26 @@ impl Game {
                 h.u8(8);
                 h.u8(cursor);
             }
+            Mode::Falling { t } => {
+                h.u8(9);
+                h.u8(t);
+            }
+        }
+        for b in self.flags {
+            h.u8(b);
+        }
+        for v in [self.keys, self.push_ticks, self.show_item, self.hook.phase, self.hook.dir as u8]
+        {
+            h.u8(v);
+        }
+        h.i32(self.hook.dist);
+        h.i32(self.hook.origin.0);
+        h.i32(self.hook.origin.1);
+        h.i32(self.room_entry.0.raw());
+        h.i32(self.room_entry.1.raw());
+        h.u8(self.room_entry.2 as u8);
+        for e in &self.entities.slots {
+            h.u16(e.flag);
         }
         h.u16(self.inventory.owned);
         h.u8(self.inventory.a as u8);
@@ -652,8 +729,21 @@ impl Game {
         };
         let p = &self.player;
         let (px, py) = (p.x.floor(), p.y.floor());
-        if p.visible() && !matches!(self.mode, Mode::Title { .. }) {
+        let falling_out = matches!(self.mode, Mode::Falling { t } if t >= dungeon::FALL_TICKS / 2);
+        if p.visible() && !falling_out && !matches!(self.mode, Mode::Title { .. }) {
             add(SpriteId::PLAYER.0, p.anim().frame(), px, py, 16);
+        }
+        if self.show_item != 0 && matches!(self.mode, Mode::Dialogue(_)) {
+            // Held up above the head while the chest message shows.
+            let (sheet, frame) = match self.show_item - 1 {
+                3 => (game_data::sprites::PICKUP, 1),
+                f => (game_data::sprites::ITEM, f),
+            };
+            add(sheet, frame, px, py - 14, 32);
+        }
+        if self.hook.phase != 0 {
+            let (tx, ty) = self.hook.tip();
+            add(game_data::sprites::HOOK, [2, 0, 3, 1][self.hook.dir as usize], tx - 8, ty - 8, 16);
         }
         if let Some(sw) = p.sword() {
             add(game_data::sprites::SWORD, sw.frame, px + sw.dx, py + sw.dy, 16);
@@ -661,8 +751,14 @@ impl Game {
         let scrolling = matches!(self.mode, Mode::Scroll(_));
         for e in self.entities.slots.iter().filter(|_| !scrolling) {
             if let Some((sheet, frame)) = e.sprite() {
-                let size = if e.kind == entity::Kind::Puff { 32 } else { 16 };
-                add(sheet, frame, e.x.floor(), e.y.floor(), size);
+                let size = match e.kind {
+                    entity::Kind::Puff => 32,
+                    k if k.is_big() => 64,
+                    _ => 16,
+                };
+                // Blocks sit flat on the floor: sort them behind standing things.
+                let depth = if e.kind == entity::Kind::Block { 0 } else { size };
+                add(sheet, frame, e.x.floor(), e.y.floor() - e.lift(), depth + e.lift());
             }
         }
         // Insertion sort: at most 64 items, already nearly sorted each frame.

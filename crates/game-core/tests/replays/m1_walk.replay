@@ -5,7 +5,7 @@
 # `#! hash` is the expected Game::state_hash() after the last tick (seed 0).
 # Regenerate after an intentional gameplay change with:
 #   UPDATE_GOLDEN=1 cargo test -p game-core --test replay
-#! hash 0x6660a682
+#! hash 0xf862d872
 30 -
 # into the left wall, then the top-left corner
 90 LEFT

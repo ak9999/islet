@@ -190,6 +190,8 @@ pub struct Area<'a> {
     pub rx: i32,
     /// Room coordinates of `room` within the map.
     pub ry: i32,
+    /// Persistence flags: an unlocked door in a neighbouring room is open.
+    pub flags: &'a [u8; crate::dungeon::FLAG_BYTES],
 }
 
 impl Collide for Area<'_> {
@@ -214,10 +216,20 @@ impl Collide for Area<'_> {
         } else {
             (0, ty)
         };
-        match (self.map.room(self.rx + dx, self.ry + dy), in_room(lx, ly)) {
+        let (nx, ny) = (self.rx + dx, self.ry + dy);
+        let solid = match (self.map.room(nx, ny), in_room(lx, ly)) {
             (Some(n), Some(i)) => n.flags.get(i).is_none_or(|f| f & game_data::TILE_SOLID != 0),
-            _ => true,
-        }
+            _ => return true,
+        };
+        // A locked door that has been opened is open from this side too.
+        let nroom = (ny * i32::from(self.map.rooms_w) + nx) as u8;
+        let opened = |t: &game_data::Thing| {
+            t.kind == game_data::things::KEY_DOOR
+                && t.room == nroom
+                && (i32::from(t.x) >> 4, i32::from(t.y) >> 4) == (lx, ly)
+                && self.flags.get(usize::from(t.b >> 3)).is_some_and(|b| b & (1 << (t.b & 7)) != 0)
+        };
+        solid && !self.map.things.iter().any(opened)
     }
 }
 
@@ -282,12 +294,12 @@ mod tests {
         let map = &maps::MAPS[usize::from(maps::OVERWORLD)];
         // Room (1,1) is the village; its left edge has an opening at rows 3-5.
         let room = Room::from_data(map.room(1, 1).unwrap());
-        let area = Area { room: &room, map, rx: 1, ry: 1 };
+        let area = Area { room: &room, map, rx: 1, ry: 1, flags: &[0; 32] };
         assert!(!area.solid_tile(-1, 4), "opening into room (0,1)");
         assert!(area.solid_tile(-1, 0), "bush border of room (0,1)");
         // The top-left room has nothing above or left of it.
         let room = Room::from_data(map.room(0, 0).unwrap());
-        let area = Area { room: &room, map, rx: 0, ry: 0 };
+        let area = Area { room: &room, map, rx: 0, ry: 0, flags: &[0; 32] };
         assert!(area.solid_tile(4, -1));
         assert!(area.solid_tile(-1, 4));
     }
