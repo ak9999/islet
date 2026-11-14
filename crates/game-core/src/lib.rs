@@ -22,9 +22,12 @@ pub mod entity;
 pub mod fx;
 pub mod hash;
 pub mod input;
+pub mod items;
+mod modes;
 pub mod player;
 pub mod replay;
 pub mod rng;
+pub mod ui;
 pub mod view;
 pub mod world;
 
@@ -120,10 +123,27 @@ pub enum Mode {
         /// Ticks elapsed.
         t: u8,
     },
-    /// Out of hearts: a short pause, then respawn.
+    /// Out of hearts: a short spin, then the game over screen.
     Dying {
         /// Ticks elapsed.
         t: u8,
+    },
+    /// Game over: press START to continue from the last spawn.
+    GameOver {
+        /// Ticks elapsed.
+        t: u8,
+    },
+    /// Title screen (only for games made with `Game::new_title`).
+    Title {
+        /// Ticks shown.
+        t: u16,
+    },
+    /// A dialogue box is open.
+    Dialogue(modes::Dialogue),
+    /// The pause / inventory menu is open.
+    Pause {
+        /// Selected item row.
+        cursor: u8,
     },
 }
 
@@ -152,6 +172,10 @@ pub struct Game {
     respawn: (u8, u8),
     /// No enemies spawn (used by the M3 tour test, `#! peaceful`).
     peaceful: bool,
+    /// Owned items and what's on A/B.
+    inventory: items::Inventory,
+    /// HUD and menus, rebuilt every tick.
+    ui: ui::UiLayer,
     /// Rebuilt at the end of every tick; `frame()` hands out a view of it.
     sprites: SpriteList,
 }
@@ -188,10 +212,23 @@ impl Game {
             entities: Entities::default(),
             respawn: (map, spawn),
             peaceful: false,
+            inventory: items::Inventory::default(),
+            ui: ui::UiLayer::default(),
             sprites: SpriteList::new(),
         };
         g.enter_spawn(map, spawn);
         g.build_sprites();
+        g.build_ui();
+        g
+    }
+
+    /// A new game that begins on the title screen (what the real frontends
+    /// use; tests and replays start straight in play with `Game::new`).
+    pub fn new_title(seed: u32) -> Self {
+        let mut g = Self::new(seed);
+        g.mode = Mode::Title { t: 0 };
+        g.build_sprites();
+        g.build_ui();
         g
     }
 
@@ -211,19 +248,19 @@ impl Game {
             Mode::FadeOut { t, map, spawn } => Mode::FadeOut { t: t + 1, map, spawn },
             Mode::FadeIn { t } if t + 1 >= FADE_TICKS => Mode::Play,
             Mode::FadeIn { t } => Mode::FadeIn { t: t + 1 },
-            Mode::Dying { t } if t + 1 >= combat::DYING_TICKS => {
-                self.hud.health = self.hud.max_health;
-                let (map, spawn) = self.respawn;
-                self.enter_spawn(map, spawn);
-                Mode::FadeIn { t: 0 }
-            }
+            Mode::Dying { t } if t + 1 >= combat::DYING_TICKS => Mode::GameOver { t: 0 },
             Mode::Dying { t } => {
                 // Spin around while falling over.
                 self.player.facing = Dir::from_u8([0, 3, 1, 2][usize::from((t >> 3) & 3)]);
                 Mode::Dying { t: t + 1 }
             }
+            Mode::GameOver { t } => self.tick_game_over(t),
+            Mode::Title { t } => self.tick_title(t),
+            Mode::Dialogue(d) => self.tick_dialogue(d),
+            Mode::Pause { cursor } => self.tick_pause(cursor),
         };
         self.build_sprites();
+        self.build_ui();
     }
 
     fn map_data(&self) -> Option<&'static game_data::MapData> {
@@ -260,28 +297,49 @@ impl Game {
     /// Link's Awakening (enemies come back each time you enter a room).
     fn spawn_room_entities(&mut self) {
         self.entities.clear();
-        if self.peaceful {
-            return;
-        }
         let room = self.room_index();
         if let Some(md) = self.map_data() {
-            self.entities.spawn_from_map(md, room);
+            self.entities.spawn_from_map(md, room, !self.peaceful);
+        }
+        // Villagers block their tile, like a wall.
+        for e in self.entities.slots.iter().filter(|e| e.kind == entity::Kind::Npc) {
+            let (tx, ty) = (e.x.floor() >> 4, e.y.floor() >> 4);
+            let flags = self.room.flags_at(tx, ty);
+            self.room.set(
+                tx,
+                ty,
+                self.room.tile(tx, ty),
+                world::TileFlags(flags.0 | world::TileFlags::SOLID.0),
+            );
         }
     }
 
     /// Turn enemies off (or back on, from the next room). For tests that are
-    /// about exploring, not fighting.
+    /// about exploring, not fighting. Villagers stay.
     pub fn set_peaceful(&mut self, peaceful: bool) {
         self.peaceful = peaceful;
         if peaceful {
-            self.entities.clear();
+            for e in &mut self.entities.slots {
+                if e.kind != entity::Kind::Npc {
+                    *e = entity::Entity::default();
+                }
+            }
         }
     }
 
     fn tick_play(&mut self) -> Mode {
         let Some(map) = self.map_data() else { return Mode::Play };
+        if self.input.pressed.contains(Buttons::START) {
+            return Mode::Pause { cursor: 0 };
+        }
+        if self.input.pressed.contains(Buttons::A)
+            && self.player.swing == 0
+            && let Some(text) = self.talk_target()
+        {
+            return Mode::Dialogue(modes::Dialogue::new(text));
+        }
         let area = Area { room: &self.room, map, rx: self.rx.into(), ry: self.ry.into() };
-        self.player.update(&self.input, &area);
+        self.player.update(&self.input, &area, self.inventory.a, self.inventory.b);
         if let Some(mode) = self.combat() {
             return mode;
         }
@@ -412,9 +470,17 @@ impl Game {
         let fade = match self.mode {
             Mode::FadeOut { t, .. } => t,
             Mode::FadeIn { t } => FADE_TICKS - t,
+            Mode::Title { .. } => 6,
+            Mode::GameOver { .. } => 10,
             _ => 0,
         };
-        FrameView { bg_layers, sprites: self.sprites.as_slice(), hud: self.hud, fade }
+        FrameView {
+            bg_layers,
+            sprites: self.sprites.as_slice(),
+            hud: self.hud,
+            fade,
+            ui: &self.ui.cells,
+        }
     }
 
     /// Number of ticks simulated so far.
@@ -440,6 +506,16 @@ impl Game {
     /// HUD values (health, gems).
     pub const fn hud(&self) -> HudState {
         self.hud
+    }
+
+    /// Items and A/B assignment.
+    pub const fn inventory(&self) -> items::Inventory {
+        self.inventory
+    }
+
+    /// The UI layer (HUD, menus) as last built.
+    pub const fn ui(&self) -> &ui::UiLayer {
+        &self.ui
     }
 
     /// What the game is doing (playing, scrolling, fading).
@@ -488,7 +564,29 @@ impl Game {
                 h.u8(4);
                 h.u8(t);
             }
+            Mode::GameOver { t } => {
+                h.u8(5);
+                h.u8(t);
+            }
+            Mode::Title { t } => {
+                h.u8(6);
+                h.u16(t);
+            }
+            Mode::Dialogue(d) => {
+                h.u8(7);
+                h.u16(d.text);
+                h.u16(d.page);
+                h.u8(d.shown);
+                h.u8(d.t);
+            }
+            Mode::Pause { cursor } => {
+                h.u8(8);
+                h.u8(cursor);
+            }
         }
+        h.u16(self.inventory.owned);
+        h.u8(self.inventory.a as u8);
+        h.u8(self.inventory.b as u8);
         h.u8(u8::from(self.peaceful));
         h.u8(self.respawn.0);
         h.u8(self.respawn.1);
@@ -554,7 +652,7 @@ impl Game {
         };
         let p = &self.player;
         let (px, py) = (p.x.floor(), p.y.floor());
-        if p.visible() {
+        if p.visible() && !matches!(self.mode, Mode::Title { .. }) {
             add(SpriteId::PLAYER.0, p.anim().frame(), px, py, 16);
         }
         if let Some(sw) = p.sword() {
@@ -614,11 +712,12 @@ mod tests {
         let v = g.frame();
         let bg = v.bg_layers[0].unwrap();
         assert_eq!((bg.x, bg.y), (0, 16));
-        assert_eq!(v.sprites.len(), 1);
-        assert_eq!(v.sprites[0].id, SpriteId::PLAYER);
+        // The player plus the village's three villagers.
+        assert_eq!(v.sprites.len(), 4);
+        let player = v.sprites.iter().find(|s| s.id == SpriteId::PLAYER).unwrap();
         // The start spawn is in the village room (1,1), local (144, 80).
         assert_eq!(g.location(), (maps::OVERWORLD, 1, 1));
-        assert_eq!((v.sprites[0].x, v.sprites[0].y), (144, 80 + 16));
+        assert_eq!((player.x, player.y), (144, 80 + 16));
     }
 
     #[test]

@@ -162,11 +162,35 @@ pub struct MapOut {
 
 /// Object types the game understands. Unknown types are errors, so typos
 /// in Tiled are caught at build time.
-pub const KNOWN_THINGS: &[&str] = &["enemy"];
+pub const KNOWN_THINGS: &[&str] = &["enemy", "npc", "sign"];
 
-/// `(kind, a, b)` for a thing, matching `game_data::things`.
-pub fn thing_code(t: &ThingOut) -> Result<(u8, u16, u16), String> {
+/// `(kind, a, b)` for a thing, matching `game_data::things`. `text_id` is
+/// the id of the thing's `text` property (for NPCs and signs).
+pub fn thing_code(t: &ThingOut, text_id: u16) -> Result<(u8, u16, u16), String> {
+    let text = || -> Result<(), String> {
+        let txt = t.props.get("text").ok_or("needs a `text` property")?;
+        crate::ui_text::wrap_text(txt).map(|_| ())
+    };
     match t.kind.as_str() {
+        "npc" => {
+            text()?;
+            let sprite = t.props.get("sprite").map(|s| s.to_ascii_lowercase()).unwrap_or_default();
+            let b = match sprite.as_str() {
+                "oldman" => 0,
+                "woman" => 1,
+                "villager" => 2,
+                _ => {
+                    return Err(format!(
+                        "npc `sprite` must be oldman, woman or villager, not `{sprite}`"
+                    ));
+                }
+            };
+            Ok((2, text_id, b))
+        }
+        "sign" => {
+            text()?;
+            Ok((3, text_id, 0))
+        }
         "enemy" => {
             let ty = t.props.get("type").map(|s| s.to_ascii_lowercase()).unwrap_or_default();
             let a = match ty.as_str() {

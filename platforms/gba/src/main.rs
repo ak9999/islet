@@ -53,10 +53,11 @@ fn read_buttons(input: &ButtonController) -> Buttons {
 /// its hash, to prove the GBA simulates exactly like desktop and the tests.
 #[cfg(feature = "replay-check")]
 fn replay_check() {
-    const REPLAYS: [(&str, &str); 3] = [
+    const REPLAYS: [(&str, &str); 4] = [
         ("m1_walk", include_str!("../../../crates/game-core/tests/replays/m1_walk.replay")),
         ("m3_tour", include_str!("../../../crates/game-core/tests/replays/m3_tour.replay")),
         ("m5_fight", include_str!("../../../crates/game-core/tests/replays/m5_fight.replay")),
+        ("m6_talk", include_str!("../../../crates/game-core/tests/replays/m6_talk.replay")),
     ];
     for (name, text) in REPLAYS {
         let mut game = match game_core::replay::new_game(text, 0) {
@@ -95,7 +96,7 @@ fn main(mut gba: agb::Gba) -> ! {
 
     let mut input = ButtonController::new();
     #[cfg(not(feature = "replay-input"))]
-    let mut game = Game::new(0x1515_7e7e);
+    let mut game = Game::new_title(0x1515_7e7e);
     #[cfg(feature = "replay-input")]
     let mut demo = demo::Demo::new();
     #[cfg(feature = "replay-input")]
@@ -124,7 +125,7 @@ fn main(mut gba: agb::Gba) -> ! {
 }
 
 /// With `--features replay-input`: the game is driven by an embedded golden
-/// replay (the M3 tour, or the M5 fight with `ISLET_DEMO=fight`) instead of the buttons (a demo, and a way to reach exact
+/// replay (the M3 tour, or `ISLET_DEMO=fight` / `talk`) instead of the buttons (a demo, and a way to reach exact
 /// moments for `tools/gba_snapshot.py`). If `ISLET_FREEZE_TICK` was set at
 /// build time, the game stops at that tick (rendering continues) and logs
 /// the background scroll offset.
@@ -135,9 +136,12 @@ mod demo {
 
     const TOUR: &str = include_str!("../../../crates/game-core/tests/replays/m3_tour.replay");
     const FIGHT: &str = include_str!("../../../crates/game-core/tests/replays/m5_fight.replay");
-    /// Which replay to play: `ISLET_DEMO=fight` at build time, else the tour.
+    const TALK: &str = include_str!("../../../crates/game-core/tests/replays/m6_talk.replay");
+    /// Which replay to play: `ISLET_DEMO=fight` or `talk` at build time,
+    /// else the tour. (Compared by bytes: `==` on strings isn't const yet.)
     const TEXT: &str = match option_env!("ISLET_DEMO") {
         Some(d) if d.len() == 5 && d.as_bytes()[0] == b'f' => FIGHT,
+        Some(d) if d.len() == 4 && d.as_bytes()[1] == b'a' => TALK,
         _ => TOUR,
     };
 

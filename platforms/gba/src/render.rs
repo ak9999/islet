@@ -21,6 +21,9 @@ const CELL_BUDGET: u32 = 16;
 /// Keeps the hardware background in sync with the rooms the core shows.
 pub struct Renderer {
     playfield: RegularBackground,
+    /// HUD, dialogue and menus (the core's 30×20 UI grid), above everything.
+    ui: RegularBackground,
+    ui_cache: [u8; game_core::ui::UI_CELLS],
     /// Which metatile each 2×2-tile cell of the background holds, so only
     /// changed cells are rewritten (writing all 540 tiles every frame would
     /// waste most of the frame).
@@ -36,6 +39,35 @@ impl Renderer {
                 TileFormat::FourBpp,
             ),
             cache: [UNSET; (MAP_METATILES * MAP_METATILES) as usize],
+            ui: RegularBackground::new(
+                Priority::P0,
+                RegularBackgroundSize::Background32x32,
+                TileFormat::FourBpp,
+            ),
+            ui_cache: [UNSET; game_core::ui::UI_CELLS],
+        }
+    }
+
+    /// Copy changed UI cells to the UI background.
+    fn draw_ui(&mut self, cells: &[u8; game_core::ui::UI_CELLS]) {
+        let w = game_core::ui::UI_W;
+        for y in 0..game_core::ui::UI_H {
+            for x in 0..w {
+                let i = (y * w + x) as usize;
+                let id = cells[i];
+                if self.ui_cache[i] == id {
+                    continue;
+                }
+                self.ui_cache[i] = id;
+                let setting = if id == 0 {
+                    TileSetting::BLANK
+                } else {
+                    let tile = gfx::UI_TILE_BASE + u16::from(id);
+                    let pal = gfx::BG_TILE_PALETTE.get(usize::from(tile)).copied().unwrap_or(0);
+                    TileSetting::new(tile, TileEffect::new(false, false, pal))
+                };
+                self.ui.set_tile((x, y), &gfx::BG_TILES, setting);
+            }
         }
     }
 
@@ -123,7 +155,11 @@ impl Renderer {
             obj.show(frame);
         }
 
-        // The playfield and sprites only show below the HUD strip.
+        self.draw_ui(view.ui);
+        let ui = self.ui.show(frame);
+
+        // The playfield and sprites only show below the HUD strip; the UI
+        // shows everywhere.
         let windows = frame.windows();
         windows
             .win_in(WinIn::Win0)
@@ -132,9 +168,10 @@ impl Renderer {
                 vec2(i32::from(SCREEN_W), i32::from(SCREEN_H - HUD_H)),
             ))
             .enable_background(bg)
+            .enable_background(ui)
             .enable_objects()
             .enable_blending();
-        windows.win_out().enable_blending();
+        windows.win_out().enable_background(ui).enable_blending();
 
         // Fades: darken everything by fade/16.
         if view.fade > 0 {

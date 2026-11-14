@@ -5,6 +5,7 @@
 
 use crate::fx::Fx;
 use crate::input::{Buttons, Input};
+use crate::items::Item;
 use crate::world::Collide;
 use game_data::sprites::{ANIMS, anim};
 
@@ -317,8 +318,8 @@ impl Player {
         self.iframes & 4 == 0
     }
 
-    /// Advance one tick.
-    pub fn update<C: Collide>(&mut self, input: &Input, room: &C) {
+    /// Advance one tick. `a` and `b` are the items on those buttons.
+    pub fn update<C: Collide>(&mut self, input: &Input, room: &C, a: Item, b: Item) {
         self.iframes = self.iframes.saturating_sub(1);
         if self.kb > 0 {
             self.kb -= 1;
@@ -338,14 +339,22 @@ impl Player {
             }
             self.swing = 0;
         }
-        if input.pressed.contains(Buttons::A) {
+        // Which button (if any) holds an item.
+        let button = |item: Item| match () {
+            () if a == item => Buttons::A,
+            () if b == item => Buttons::B,
+            () => Buttons::NONE,
+        };
+        let sword = button(Item::Sword);
+        if !sword.is_empty() && input.pressed.contains(sword) {
             self.swing = 1;
             self.shield = false;
             self.anim = AnimState::new(ATTACK_ANIMS[self.facing as usize]);
             return;
         }
         // Holding the shield keeps the facing fixed (strafing).
-        self.shield = input.held.contains(Buttons::B);
+        let shield = button(Item::Shield);
+        self.shield = !shield.is_empty() && input.held.contains(shield);
         if !self.shield {
             self.update_facing(input);
         }
@@ -506,7 +515,7 @@ mod tests {
         let mut input = Input::default();
         for _ in 0..ticks {
             input.update(b);
-            p.update(&input, &test_room());
+            p.update(&input, &test_room(), Item::Sword, Item::Shield);
         }
     }
 
@@ -573,12 +582,12 @@ mod tests {
         let mut p = Player::new(112, 64);
         let mut input = Input::default();
         input.update(Buttons::RIGHT);
-        p.update(&input, &test_room());
+        p.update(&input, &test_room(), Item::Sword, Item::Shield);
         input.update(Buttons::RIGHT | Buttons::UP);
-        p.update(&input, &test_room());
+        p.update(&input, &test_room(), Item::Sword, Item::Shield);
         assert_eq!(p.facing, Dir::Right);
         input.update(Buttons::UP);
-        p.update(&input, &test_room());
+        p.update(&input, &test_room(), Item::Sword, Item::Shield);
         assert_eq!(p.facing, Dir::Up);
     }
 
@@ -591,13 +600,13 @@ mod tests {
         let mut input = Input::default();
         for _ in 0..(walk.ticks as usize * walk.frames.len() * 2) {
             input.update(Buttons::RIGHT);
-            p.update(&input, &test_room());
+            p.update(&input, &test_room(), Item::Sword, Item::Shield);
             assert_eq!(p.anim().id, anim::PLAYER_WALK_RIGHT);
             seen[usize::from(p.anim().frame())] = true;
         }
         assert!(walk.frames.iter().all(|&f| seen[usize::from(f)]), "every walk frame shown");
         input.update(Buttons::NONE);
-        p.update(&input, &test_room());
+        p.update(&input, &test_room(), Item::Sword, Item::Shield);
         assert_eq!(p.anim().id, anim::PLAYER_IDLE_RIGHT);
     }
 
@@ -609,7 +618,7 @@ mod tests {
         let mut input = Input::default();
         input.update(Buttons::RIGHT);
         input.update(Buttons::UP);
-        p.update(&input, &test_room());
+        p.update(&input, &test_room(), Item::Sword, Item::Shield);
         assert_eq!(p.anim().id, anim::PLAYER_WALK_UP);
         assert!(p.anim().step == step || p.anim().step == (step + 1) % 4);
     }

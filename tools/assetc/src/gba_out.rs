@@ -46,6 +46,7 @@ fn palette_array(colours: &BTreeSet<u16>, slot0: u16) -> [u16; 16] {
 /// All outputs for the GBA, keyed by path.
 pub(crate) fn emit(
     tiles: &[Tile],
+    ui: &[crate::ui_text::UiTile],
     packing: &Packing,
     sprites: &[SpriteOut],
     groups: &BTreeMap<String, BTreeSet<u16>>,
@@ -70,6 +71,15 @@ pub(crate) fn emit(
                 bg_pal.push(0);
             }
         }
+    }
+
+    // ---- UI tiles follow the metatiles in the same tile set.
+    let ui_base = bg_bytes.len() / 32;
+    for u in ui {
+        let pi = packing.assignment.get(set_index).copied().unwrap_or(0);
+        set_index += 1;
+        bg_bytes.extend(encode_tile(&u.img, 0, 0, &palettes[pi]));
+        bg_pal.push(pi as u8);
     }
 
     // ---- sprites: each frame's 8×8 tiles in row-major order (1D mapping).
@@ -120,6 +130,11 @@ pub(crate) fn emit(
         s,
         "pub static BG_TILES: TileSet = unsafe {{ TileSet::new(&BG_TILE_BYTES.0, TileFormat::FourBpp) }};"
     );
+    let _ = writeln!(
+        s,
+        "\n/// UI tile `i` (`game_data::ui::*`) is tile `UI_TILE_BASE + i` of `BG_TILES`."
+    );
+    let _ = writeln!(s, "pub const UI_TILE_BASE: u16 = {ui_base};");
     let _ = writeln!(s, "\n/// Background palettes (palette 0 colour 0 is the backdrop).");
     let _ = writeln!(s, "pub static BG_PALETTES: [Palette16; {}] = [", palettes.len());
     for (i, p) in palettes.iter().enumerate() {

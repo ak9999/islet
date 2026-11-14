@@ -176,6 +176,10 @@
   { "id": 43, "properties": [
     { "name": "name", "type": "string", "value": "DIRT_SPOT" },
     { "name": "solid", "type": "bool", "value": false }
+  ] },
+  { "id": 44, "properties": [
+    { "name": "name", "type": "string", "value": "SIGN" },
+    { "name": "solid", "type": "bool", "value": true }
   ] }
  ]
 }

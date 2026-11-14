@@ -24,3 +24,4 @@ a.............d
 zxxxxxx.xxxxxxc
 spawn ENTRANCE 7 7 up
 warp 7 8 1 1 OVERWORLD HOUSE_DOOR
+thing npc 7 3 sprite=oldman text="Make yourself at home! Rest a while before you go exploring."

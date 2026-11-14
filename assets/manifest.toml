@@ -66,6 +66,7 @@ tiles = [
     { name = "PATH_H" },
     { name = "PATH_H_RIGHT" },
     { name = "DIRT_SPOT" },
+    { name = "SIGN", solid = true },
 ]
 
 [[tileset]]
@@ -168,6 +169,55 @@ image = "src/sprites/puff.png"
 frame = [32, 32]
 anim = [
     { name = "POOF", frames = [0, 1, 2, 3, 4, 5], ticks = 4 },
+]
+
+# ---------------------------------------------------------------- villagers
+# One row: standing, facing down/up/left/right (frames 0-3).
+
+[[sprite]]
+name = "OLDMAN"
+image = "src/sprites/oldman.png"
+frame = [16, 16]
+
+[[sprite]]
+name = "WOMAN"
+image = "src/sprites/woman.png"
+frame = [16, 16]
+
+[[sprite]]
+name = "VILLAGER"
+image = "src/sprites/villager.png"
+frame = [16, 16]
+
+# ---------------------------------------------------------------------- UI
+# 8×8 tiles. Ids are assigned in order; `count` covers a run of tiles.
+# 16×16 icons are 4 tiles in the order top-left, top-right, bottom-left,
+# bottom-right.
+
+[uiset]
+image = "src/ui/ui.png"
+tiles = [
+    { name = "EMPTY" },
+    { name = "BOX_TL" },
+    { name = "BOX_T" },
+    { name = "BOX_TR" },
+    { name = "BOX_L" },
+    { name = "BOX_FILL" },
+    { name = "BOX_R" },
+    { name = "BOX_BL" },
+    { name = "BOX_B" },
+    { name = "BOX_BR" },
+    { name = "CURSOR" },
+    { name = "_", count = 5 },
+    # ASCII 32 (space) to 127: tile = FONT + (code - 32)
+    { name = "FONT", count = 96 },
+    { name = "HEART_EMPTY", count = 4 },
+    { name = "HEART_HALF", count = 4 },
+    { name = "HEART_FULL", count = 4 },
+    { name = "GEM", count = 4 },
+    { name = "SWORD_ICON", count = 4 },
+    { name = "SHIELD_ICON", count = 4 },
+    { name = "SLOT", count = 4 },
 ]
 
 # -------------------------------------------------------------------- maps

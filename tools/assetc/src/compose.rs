@@ -40,6 +40,11 @@ pub fn compose(
 
     for im in &c.image {
         let ctx = &im.out;
+        if im.copy.is_some() && !im.cell.is_empty() {
+            errs.push(format!(
+                "{ctx}: has `cell` entries but is a `copy` image (misplaced cells?)"
+            ));
+        }
         let result = match (&im.copy, im.grid) {
             (Some((name, x, y, w, h)), None) => {
                 source(name, &mut errs).and_then(|img| match img.crop(*x, *y, *w, *h) {
@@ -51,7 +56,8 @@ pub fn compose(
                 })
             }
             (None, Some([cols, rows])) => {
-                let mut img = Image::new(cols * METATILE, rows * METATILE);
+                let size = im.cell_size.unwrap_or(METATILE);
+                let mut img = Image::new(cols * size, rows * size);
                 let mut seen = BTreeSet::new();
                 for cell in &im.cell {
                     let [cx, cy] = cell.pos;
@@ -75,10 +81,13 @@ pub fn compose(
                                         for _ in 0..l.quarter_turns {
                                             piece = piece.rotate90();
                                         }
+                                        if let Some(t) = l.tint {
+                                            piece = piece.tinted(t);
+                                        }
                                         img.draw_over(
                                             &piece,
-                                            cx * METATILE + l.at[0],
-                                            cy * METATILE + l.at[1],
+                                            cx * size + l.at[0],
+                                            cy * size + l.at[1],
                                         );
                                     }
                                     Err(e) => errs.push(format!("{ctx}: layer `{layer}`: {e}")),
@@ -108,12 +117,14 @@ struct Layer {
     rect: [u32; 4],
     at: [u32; 2],
     quarter_turns: u32,
+    tint: Option<[u8; 3]>,
 }
 
 /// Layer syntax:
 /// - `<source> <cell x> <cell y>`: a whole 16×16 cell of the source;
-/// - `<source> px <x> <y> <w> <h> [at <dx> <dy>] [rot90|rot180|rot270]`:
-///   any pixel rectangle, optionally rotated clockwise and offset.
+/// - `<source> px <x> <y> <w> <h> [at <dx> <dy>] [rot90|rot180|rot270]
+///   [tint RRGGBB]`: any pixel rectangle, optionally rotated clockwise,
+///   recoloured (every opaque pixel becomes that colour) and offset.
 fn parse_layer(spec: &str) -> Result<Layer, String> {
     let words: Vec<&str> = spec.split_whitespace().collect();
     let num = |w: &str| w.parse::<u32>().map_err(|_| format!("`{w}` is not a number"));
@@ -125,6 +136,7 @@ fn parse_layer(spec: &str) -> Result<Layer, String> {
                 rect: [x * METATILE, y * METATILE, METATILE, METATILE],
                 at: [0, 0],
                 quarter_turns: 0,
+                tint: None,
             })
         }
         [src, "px", x, y, w, h, rest @ ..] => {
@@ -133,6 +145,7 @@ fn parse_layer(spec: &str) -> Result<Layer, String> {
                 rect: [num(x)?, num(y)?, num(w)?, num(h)?],
                 at: [0, 0],
                 quarter_turns: 0,
+                tint: None,
             };
             let mut it = rest.iter();
             while let Some(word) = it.next() {
@@ -146,6 +159,12 @@ fn parse_layer(spec: &str) -> Result<Layer, String> {
                     "rot90" => layer.quarter_turns = 1,
                     "rot180" => layer.quarter_turns = 2,
                     "rot270" => layer.quarter_turns = 3,
+                    "tint" => {
+                        let hex = it.next().ok_or("`tint` needs a colour like f8f0d8")?;
+                        let v = u32::from_str_radix(hex, 16)
+                            .map_err(|_| format!("bad colour `{hex}`"))?;
+                        layer.tint = Some([(v >> 16) as u8, (v >> 8) as u8, v as u8]);
+                    }
                     other => return Err(format!("unknown word `{other}`")),
                 }
             }

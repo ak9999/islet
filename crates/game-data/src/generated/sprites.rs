@@ -3,7 +3,7 @@
 //! Sprite ids (`u16`), frame tables and animations.
 
 /// Number of sprite sheets.
-pub const COUNT: usize = 8;
+pub const COUNT: usize = 11;
 
 pub const PLAYER: u16 = 0;
 pub const SWORD: u16 = 1;
@@ -13,15 +13,18 @@ pub const OCTOPUS: u16 = 4;
 pub const ROCK: u16 = 5;
 pub const PICKUP: u16 = 6;
 pub const PUFF: u16 = 7;
+pub const OLDMAN: u16 = 8;
+pub const WOMAN: u16 = 9;
+pub const VILLAGER: u16 = 10;
 
 /// Frames in each sheet.
-pub static FRAME_COUNTS: [u16; COUNT] = [28, 4, 16, 16, 16, 4, 2, 6];
+pub static FRAME_COUNTS: [u16; COUNT] = [28, 4, 16, 16, 16, 4, 2, 6, 4, 4, 4];
 
 /// Frame `[width, height]` of each sheet.
-pub static FRAME_SIZES: [[u8; 2]; COUNT] = [[16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [32, 32]];
+pub static FRAME_SIZES: [[u8; 2]; COUNT] = [[16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [16, 16], [32, 32], [16, 16], [16, 16], [16, 16]];
 
 /// Sheet names.
-pub static NAMES: [&str; COUNT] = ["PLAYER", "SWORD", "SLIME", "BEAST", "OCTOPUS", "ROCK", "PICKUP", "PUFF"];
+pub static NAMES: [&str; COUNT] = ["PLAYER", "SWORD", "SLIME", "BEAST", "OCTOPUS", "ROCK", "PICKUP", "PUFF", "OLDMAN", "WOMAN", "VILLAGER"];
 
 /// Animation ids (`u16`), named `<SPRITE>_<ANIMATION>`.
 pub mod anim {

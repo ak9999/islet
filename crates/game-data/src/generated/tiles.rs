@@ -46,6 +46,7 @@ pub const PATH_H_LEFT: u8 = 40;
 pub const PATH_H: u8 = 41;
 pub const PATH_H_RIGHT: u8 = 42;
 pub const DIRT_SPOT: u8 = 43;
+pub const SIGN: u8 = 44;
 pub const FLOOR_WOOD: u8 = 48;
 pub const WALL_TL: u8 = 49;
 pub const WALL_T: u8 = 50;
@@ -102,7 +103,7 @@ pub static FLAGS: [u8; COUNT] = [
     0, // 41 PATH_H
     0, // 42 PATH_H_RIGHT
     0, // 43 DIRT_SPOT
-    1, // 44 (unused)
+    1, // 44 SIGN
     1, // 45 (unused)
     1, // 46 (unused)
     1, // 47 (unused)
@@ -170,7 +171,7 @@ pub static NAMES: [&str; COUNT] = [
     "PATH_H",
     "PATH_H_RIGHT",
     "DIRT_SPOT",
-    "",
+    "SIGN",
     "",
     "",
     "",

@@ -110,6 +110,16 @@ impl Image {
         }
     }
 
+    /// Every opaque pixel replaced by `rgb` (used to recolour the font).
+    pub fn tinted(&self, rgb: [u8; 3]) -> Image {
+        let px = self
+            .px
+            .iter()
+            .map(|&c| if c[3] == 0 { c } else { [rgb[0], rgb[1], rgb[2], c[3]] })
+            .collect();
+        Image { w: self.w, h: self.h, px }
+    }
+
     /// Rotated 90° clockwise.
     pub fn rotate90(&self) -> Image {
         let mut out = Image::new(self.h, self.w);

@@ -129,3 +129,15 @@ Fixed-point maths (`Fx`), button input (`Buttons`), `FrameView`, and a player bo
 - **Getting hurt:** you're knocked back and blink while briefly invincible. At zero hearts you respawn at your last entrance with full health.
 - **Watch the test fight:** `ISLET_REPLAY=crates/game-core/tests/replays/m5_fight.replay cargo xtask run`. That fight was played by a small bot, and the GBA reproduces it exactly.
 - **Not yet:** a proper HUD (hearts and gem count) arrives in M6; the GBA has no HUD until then.
+
+---
+
+# Milestone 6 report: UI and story plumbing
+
+**Status: done.** The game now looks and feels like a game:
+
+- **Title screen** (press START/Enter), then a HUD with your B/A items, gem count and hearts.
+- **Talking:** walk up to a villager or the signpost and press A (Z). Text types out in a wooden dialogue box; A finishes or turns the page. There are three villagers in the village and one in the house.
+- **Menu:** START opens the inventory. Pick an item and press A or B to put it on that button (try swapping sword and shield).
+- **Game over:** if your hearts run out, a GAME OVER screen lets you continue from your last entrance.
+- The HUD and all text look the same on desktop and GBA, because the core builds the UI as a grid of tiles that both platforms simply draw.

@@ -75,8 +75,12 @@ pub struct FrameView<'a> {
     pub sprites: &'a [SpriteCmd],
     /// HUD.
     pub hud: HudState,
-    /// Screen fade: 0 = normal, 16 = fully black.
+    /// Darkens the world (backgrounds and sprites, not the UI layer):
+    /// 0 = normal, 16 = black.
     pub fade: u8,
+    /// HUD and menus: 30×20 UI tile ids (`game_data::ui`), 0 = empty.
+    /// Drawn on top of everything.
+    pub ui: &'a [u8; crate::ui::UI_CELLS],
 }
 
 /// A fixed-capacity sprite list (no heap).

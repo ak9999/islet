@@ -27,7 +27,7 @@ commands:
   gba              build the GBA ROM into dist/islet.gba
   gba-run          build the GBA ROM and open it in mGBA
   gba-replay       play the golden replay in mGBA and compare its state hash
-  gba-snapshot TICK OUT.png [WAIT_SECONDS] [--demo-fight]
+  gba-snapshot TICK OUT.png [WAIT_SECONDS] [--demo-fight|--demo-talk]
                    run the M3 tour (or M5 fight) on the GBA (in mGBA), freeze at
                    TICK and save the screen rebuilt from video memory
   dist             build every release artifact that can be made on Linux
@@ -279,7 +279,7 @@ fn gba_replay() -> Result {
     use std::sync::mpsc;
     use std::time::Duration;
 
-    let names = ["m1_walk", "m3_tour", "m5_fight"];
+    let names = ["m1_walk", "m3_tour", "m5_fight", "m6_talk"];
     let mut expected = Vec::new();
     for name in names {
         let path = format!("crates/game-core/tests/replays/{name}.replay");
@@ -333,7 +333,13 @@ fn gba_replay() -> Result {
 }
 
 fn gba_snapshot(args: &[String]) -> Result {
-    let demo = if args.iter().any(|a| a == "--demo-fight") { "fight" } else { "tour" };
+    let demo = if args.iter().any(|a| a == "--demo-fight") {
+        "fight"
+    } else if args.iter().any(|a| a == "--demo-talk") {
+        "talk"
+    } else {
+        "tour"
+    };
     let args: Vec<&String> = args.iter().filter(|a| !a.starts_with("--")).collect();
     let (Some(tick), Some(out)) = (args.first(), args.get(1)) else {
         return Err(

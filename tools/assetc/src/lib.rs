@@ -8,6 +8,7 @@ pub mod generate;
 pub mod image;
 pub mod manifest;
 pub mod maps;
+pub mod ui_text;
 
 use std::path::{Path, PathBuf};
 

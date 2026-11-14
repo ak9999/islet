@@ -23,6 +23,30 @@ pub struct Manifest {
     /// Where a new game starts: `[map name, spawn name]`.
     #[serde(default)]
     pub start: Option<[String; 2]>,
+    /// 8×8 UI tiles (font, box, icons).
+    #[serde(default)]
+    pub uiset: Option<UiSet>,
+}
+
+/// The UI tile image: 8×8 cells, numbered row by row from 0.
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct UiSet {
+    /// Image path relative to `assets/`.
+    pub image: String,
+    /// Names in id order; `count` covers a run of tiles (e.g. the font).
+    pub tiles: Vec<UiTileDef>,
+}
+
+/// One named UI tile or run of tiles.
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct UiTileDef {
+    /// Constant name for the first tile; `_` skips.
+    pub name: String,
+    /// Number of consecutive tiles (default 1).
+    #[serde(default)]
+    pub count: Option<u32>,
 }
 
 /// A Tiled map file.
@@ -110,9 +134,12 @@ pub struct ComposeImage {
     /// Copy a rectangle `[source, x, y, w, h]` (pixels) as the whole image.
     #[serde(default)]
     pub copy: Option<(String, u32, u32, u32, u32)>,
-    /// Or: a grid of `[columns, rows]` 16×16 cells…
+    /// Or: a grid of `[columns, rows]` cells…
     #[serde(default)]
     pub grid: Option<[u32; 2]>,
+    /// Cell size in pixels for `grid` (default 16; 8 for UI tiles).
+    #[serde(default)]
+    pub cell_size: Option<u32>,
     /// …filled from these cells.
     #[serde(default)]
     pub cell: Vec<ComposeCell>,

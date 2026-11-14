@@ -10,25 +10,30 @@ use agb::display::{Palette16, Rgb15};
 #[repr(C, align(4))]
 pub struct Aligned<T>(pub T);
 
-static BG_TILE_BYTES: Aligned<[u8; 8192]> = Aligned(*include_bytes!("../../gfx/bg_tiles.4bpp"));
+static BG_TILE_BYTES: Aligned<[u8; 12672]> = Aligned(*include_bytes!("../../gfx/bg_tiles.4bpp"));
 
 /// Every metatile as four 8×8 tiles: metatile `m` is tiles `4m..4m+4`
 /// (top-left, top-right, bottom-left, bottom-right).
 // SAFETY: the data is 4-byte aligned and a whole number of 32-byte tiles.
 pub static BG_TILES: TileSet = unsafe { TileSet::new(&BG_TILE_BYTES.0, TileFormat::FourBpp) };
 
+/// UI tile `i` (`game_data::ui::*`) is tile `UI_TILE_BASE + i` of `BG_TILES`.
+pub const UI_TILE_BASE: u16 = 256;
+
 /// Background palettes (palette 0 colour 0 is the backdrop).
-pub static BG_PALETTES: [Palette16; 4] = [
-    Palette16::new([Rgb15(0x30c4), Rgb15(0x0c62), Rgb15(0x1a8e), Rgb15(0x1dbc), Rgb15(0x1ef5), Rgb15(0x2152), Rgb15(0x22be), Rgb15(0x25e9), Rgb15(0x2df7), Rgb15(0x2ebf), Rgb15(0x339f), Rgb15(0x35ee), Rgb15(0x3eda), Rgb15(0x4f3d), Rgb15(0x52f4), Rgb15(0x7bbe)]),
-    Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x10ef), Rgb15(0x118a), Rgb15(0x1dbc), Rgb15(0x1def), Rgb15(0x1ef5), Rgb15(0x2152), Rgb15(0x25d4), Rgb15(0x265d), Rgb15(0x3da5), Rgb15(0x460a), Rgb15(0x4a2e), Rgb15(0x4e97), Rgb15(0x573f), Rgb15(0x6b7e)]),
-    Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x1695), Rgb15(0x1a8e), Rgb15(0x1def), Rgb15(0x1ef5), Rgb15(0x258a), Rgb15(0x2df7), Rgb15(0x2e1a), Rgb15(0x31cb), Rgb15(0x3949), Rgb15(0x3da5), Rgb15(0x3e51), Rgb15(0x460a), Rgb15(0x5af6), Rgb15(0x0000)]),
-    Palette16::new([Rgb15(0x0000), Rgb15(0x473f), Rgb15(0x679f), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]),
+pub static BG_PALETTES: [Palette16; 6] = [
+    Palette16::new([Rgb15(0x30c4), Rgb15(0x0c62), Rgb15(0x1ef5), Rgb15(0x258a), Rgb15(0x2593), Rgb15(0x31cb), Rgb15(0x3637), Rgb15(0x3aff), Rgb15(0x3e51), Rgb15(0x5af6), Rgb15(0x5f15), Rgb15(0x69b3), Rgb15(0x6e0b), Rgb15(0x6f32), Rgb15(0x76db), Rgb15(0x7fff)]),
+    Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x1a8e), Rgb15(0x1dbc), Rgb15(0x1ef5), Rgb15(0x2152), Rgb15(0x22be), Rgb15(0x25e9), Rgb15(0x2df7), Rgb15(0x2ebf), Rgb15(0x339f), Rgb15(0x35ee), Rgb15(0x3eda), Rgb15(0x4f3d), Rgb15(0x52f4), Rgb15(0x7bbe)]),
+    Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x118a), Rgb15(0x1508), Rgb15(0x1dbc), Rgb15(0x1def), Rgb15(0x1ef5), Rgb15(0x2152), Rgb15(0x24fc), Rgb15(0x25d4), Rgb15(0x3949), Rgb15(0x3da5), Rgb15(0x427f), Rgb15(0x460a), Rgb15(0x4a2e), Rgb15(0x7fff)]),
+    Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x10ef), Rgb15(0x1508), Rgb15(0x1a8e), Rgb15(0x1dbc), Rgb15(0x1ef5), Rgb15(0x20c7), Rgb15(0x2152), Rgb15(0x260a), Rgb15(0x265d), Rgb15(0x4e97), Rgb15(0x573f), Rgb15(0x6b7e), Rgb15(0x7bbe), Rgb15(0x7fff)]),
+    Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x1508), Rgb15(0x1695), Rgb15(0x199e), Rgb15(0x1a8e), Rgb15(0x1def), Rgb15(0x1ef5), Rgb15(0x24fc), Rgb15(0x258a), Rgb15(0x2abf), Rgb15(0x2df7), Rgb15(0x2e1a), Rgb15(0x3e51), Rgb15(0x3ebe), Rgb15(0x7fff)]),
+    Palette16::new([Rgb15(0x0000), Rgb15(0x1508), Rgb15(0x473f), Rgb15(0x679f), Rgb15(0x6fdf), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]),
 ];
 
 /// Palette of each 8×8 tile in `BG_TILES`.
-pub static BG_TILE_PALETTE: [u8; 256] = [0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1, 1, 2, 2, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+pub static BG_TILE_PALETTE: [u8; 396] = [0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 2, 2, 4, 4, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4, 0, 0, 0, 0, 0, 2, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 2, 3, 3, 3, 3, 2, 3, 2, 3, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 2, 2, 0, 0, 0, 0, 4, 4, 4, 4];
 
-static SPRITE_BYTES: Aligned<[u8; 14080]> = Aligned(*include_bytes!("../../gfx/sprites.4bpp"));
+static SPRITE_BYTES: Aligned<[u8; 15616]> = Aligned(*include_bytes!("../../gfx/sprites.4bpp"));
 
 /// Sprite palette `BEAST`.
 static SPRITE_PALETTE_0: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x193a), Rgb15(0x265d), Rgb15(0x28f1), Rgb15(0x7fff), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
@@ -36,130 +41,139 @@ static SPRITE_PALETTE_0: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62
 /// Sprite palette `OCTOPUS`.
 static SPRITE_PALETTE_1: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x1a8e), Rgb15(0x1ef5), Rgb15(0x260a), Rgb15(0x479f), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
 
+/// Sprite palette `OLDMAN`.
+static SPRITE_PALETTE_2: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x1ce5), Rgb15(0x2152), Rgb15(0x2529), Rgb15(0x265d), Rgb15(0x31cb), Rgb15(0x3e51), Rgb15(0x3ebe), Rgb15(0x460a), Rgb15(0x66ef), Rgb15(0x6b9e), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
+
 /// Sprite palette `PICKUP`.
-static SPRITE_PALETTE_2: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x1a8e), Rgb15(0x1dbc), Rgb15(0x1ef5), Rgb15(0x260a), Rgb15(0x323f), Rgb15(0x7bbe), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
+static SPRITE_PALETTE_3: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x1a8e), Rgb15(0x1dbc), Rgb15(0x1ef5), Rgb15(0x260a), Rgb15(0x323f), Rgb15(0x7bbe), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
 
 /// Sprite palette `PLAYER`.
-static SPRITE_PALETTE_3: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x193a), Rgb15(0x1ce5), Rgb15(0x2152), Rgb15(0x258a), Rgb15(0x265d), Rgb15(0x460a), Rgb15(0x629a), Rgb15(0x7bdc), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
+static SPRITE_PALETTE_4: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x193a), Rgb15(0x1ce5), Rgb15(0x2152), Rgb15(0x258a), Rgb15(0x265d), Rgb15(0x460a), Rgb15(0x629a), Rgb15(0x7bdc), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
 
 /// Sprite palette `PUFF`.
-static SPRITE_PALETTE_4: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x2529), Rgb15(0x31cb), Rgb15(0x3e51), Rgb15(0x5f15), Rgb15(0x7bbe), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
+static SPRITE_PALETTE_5: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x2529), Rgb15(0x31cb), Rgb15(0x3e51), Rgb15(0x5f15), Rgb15(0x7bbe), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
 
 /// Sprite palette `ROCK`.
-static SPRITE_PALETTE_5: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x1dbc), Rgb15(0x2152), Rgb15(0x2ebf), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
+static SPRITE_PALETTE_6: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x1dbc), Rgb15(0x2152), Rgb15(0x2ebf), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
 
 /// Sprite palette `SLIME`.
-static SPRITE_PALETTE_6: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x2529), Rgb15(0x460a), Rgb15(0x66ef), Rgb15(0x7bbe), Rgb15(0x7fff), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
+static SPRITE_PALETTE_7: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x2529), Rgb15(0x460a), Rgb15(0x66ef), Rgb15(0x7bbe), Rgb15(0x7fff), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
 
 /// Sprite palette `SWORD`.
-static SPRITE_PALETTE_7: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x24fc), Rgb15(0x3da5), Rgb15(0x3ebe), Rgb15(0x460a), Rgb15(0x7fff), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
+static SPRITE_PALETTE_8: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x1508), Rgb15(0x24fc), Rgb15(0x3da5), Rgb15(0x3ebe), Rgb15(0x460a), Rgb15(0x7fff), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
+
+/// Sprite palette `VILLAGER`.
+static SPRITE_PALETTE_9: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x193a), Rgb15(0x1ce5), Rgb15(0x2529), Rgb15(0x265d), Rgb15(0x3ebe), Rgb15(0x460a), Rgb15(0x66ef), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
+
+/// Sprite palette `WOMAN`.
+static SPRITE_PALETTE_10: Palette16 = Palette16::new([Rgb15(0x0000), Rgb15(0x0c62), Rgb15(0x24fc), Rgb15(0x263a), Rgb15(0x265d), Rgb15(0x35d9), Rgb15(0x3b1e), Rgb15(0x460a), Rgb15(0x66ef), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000), Rgb15(0x0000)]);
 
 /// Frames of sprite sheet `PLAYER`.
 pub static SPRITE_PLAYER: [Sprite; 28] = [
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(0).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(0).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(128).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(128).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(256).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(256).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(384).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(384).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(512).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(512).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(640).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(640).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(768).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(768).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(896).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(896).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(1024).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(1024).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(1152).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(1152).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(1280).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(1280).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(1408).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(1408).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(1536).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(1536).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(1664).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(1664).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(1792).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(1792).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(1920).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(1920).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(2048).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(2048).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(2176).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(2176).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(2304).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(2304).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(2432).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(2432).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(2560).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(2560).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(2688).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(2688).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(2816).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(2816).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(2944).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(2944).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(3072).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(3072).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(3200).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(3200).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(3328).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(3328).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(3456).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(3456).1.split_at(128).0, Size::S16x16) },
 ];
 
 /// Frames of sprite sheet `SWORD`.
 pub static SPRITE_SWORD: [Sprite; 4] = [
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(3584).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_8, SPRITE_BYTES.0.split_at(3584).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(3712).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_8, SPRITE_BYTES.0.split_at(3712).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(3840).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_8, SPRITE_BYTES.0.split_at(3840).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(3968).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_8, SPRITE_BYTES.0.split_at(3968).1.split_at(128).0, Size::S16x16) },
 ];
 
 /// Frames of sprite sheet `SLIME`.
 pub static SPRITE_SLIME: [Sprite; 16] = [
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(4096).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(4096).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(4224).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(4224).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(4352).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(4352).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(4480).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(4480).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(4608).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(4608).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(4736).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(4736).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(4864).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(4864).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(4992).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(4992).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(5120).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(5120).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(5248).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(5248).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(5376).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(5376).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(5504).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(5504).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(5632).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(5632).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(5760).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(5760).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(5888).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(5888).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(6016).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_7, SPRITE_BYTES.0.split_at(6016).1.split_at(128).0, Size::S16x16) },
 ];
 
 /// Frames of sprite sheet `BEAST`.
@@ -237,38 +251,74 @@ pub static SPRITE_OCTOPUS: [Sprite; 16] = [
 /// Frames of sprite sheet `ROCK`.
 pub static SPRITE_ROCK: [Sprite; 4] = [
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_5, SPRITE_BYTES.0.split_at(10240).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(10240).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_5, SPRITE_BYTES.0.split_at(10368).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(10368).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_5, SPRITE_BYTES.0.split_at(10496).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(10496).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_5, SPRITE_BYTES.0.split_at(10624).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_6, SPRITE_BYTES.0.split_at(10624).1.split_at(128).0, Size::S16x16) },
 ];
 
 /// Frames of sprite sheet `PICKUP`.
 pub static SPRITE_PICKUP: [Sprite; 2] = [
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_2, SPRITE_BYTES.0.split_at(10752).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(10752).1.split_at(128).0, Size::S16x16) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_2, SPRITE_BYTES.0.split_at(10880).1.split_at(128).0, Size::S16x16) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_3, SPRITE_BYTES.0.split_at(10880).1.split_at(128).0, Size::S16x16) },
 ];
 
 /// Frames of sprite sheet `PUFF`.
 pub static SPRITE_PUFF: [Sprite; 6] = [
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(11008).1.split_at(512).0, Size::S32x32) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_5, SPRITE_BYTES.0.split_at(11008).1.split_at(512).0, Size::S32x32) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(11520).1.split_at(512).0, Size::S32x32) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_5, SPRITE_BYTES.0.split_at(11520).1.split_at(512).0, Size::S32x32) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(12032).1.split_at(512).0, Size::S32x32) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_5, SPRITE_BYTES.0.split_at(12032).1.split_at(512).0, Size::S32x32) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(12544).1.split_at(512).0, Size::S32x32) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_5, SPRITE_BYTES.0.split_at(12544).1.split_at(512).0, Size::S32x32) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(13056).1.split_at(512).0, Size::S32x32) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_5, SPRITE_BYTES.0.split_at(13056).1.split_at(512).0, Size::S32x32) },
     // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
-    unsafe { Sprite::new(&SPRITE_PALETTE_4, SPRITE_BYTES.0.split_at(13568).1.split_at(512).0, Size::S32x32) },
+    unsafe { Sprite::new(&SPRITE_PALETTE_5, SPRITE_BYTES.0.split_at(13568).1.split_at(512).0, Size::S32x32) },
+];
+
+/// Frames of sprite sheet `OLDMAN`.
+pub static SPRITE_OLDMAN: [Sprite; 4] = [
+    // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
+    unsafe { Sprite::new(&SPRITE_PALETTE_2, SPRITE_BYTES.0.split_at(14080).1.split_at(128).0, Size::S16x16) },
+    // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
+    unsafe { Sprite::new(&SPRITE_PALETTE_2, SPRITE_BYTES.0.split_at(14208).1.split_at(128).0, Size::S16x16) },
+    // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
+    unsafe { Sprite::new(&SPRITE_PALETTE_2, SPRITE_BYTES.0.split_at(14336).1.split_at(128).0, Size::S16x16) },
+    // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
+    unsafe { Sprite::new(&SPRITE_PALETTE_2, SPRITE_BYTES.0.split_at(14464).1.split_at(128).0, Size::S16x16) },
+];
+
+/// Frames of sprite sheet `WOMAN`.
+pub static SPRITE_WOMAN: [Sprite; 4] = [
+    // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
+    unsafe { Sprite::new(&SPRITE_PALETTE_10, SPRITE_BYTES.0.split_at(14592).1.split_at(128).0, Size::S16x16) },
+    // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
+    unsafe { Sprite::new(&SPRITE_PALETTE_10, SPRITE_BYTES.0.split_at(14720).1.split_at(128).0, Size::S16x16) },
+    // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
+    unsafe { Sprite::new(&SPRITE_PALETTE_10, SPRITE_BYTES.0.split_at(14848).1.split_at(128).0, Size::S16x16) },
+    // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
+    unsafe { Sprite::new(&SPRITE_PALETTE_10, SPRITE_BYTES.0.split_at(14976).1.split_at(128).0, Size::S16x16) },
+];
+
+/// Frames of sprite sheet `VILLAGER`.
+pub static SPRITE_VILLAGER: [Sprite; 4] = [
+    // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
+    unsafe { Sprite::new(&SPRITE_PALETTE_9, SPRITE_BYTES.0.split_at(15104).1.split_at(128).0, Size::S16x16) },
+    // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
+    unsafe { Sprite::new(&SPRITE_PALETTE_9, SPRITE_BYTES.0.split_at(15232).1.split_at(128).0, Size::S16x16) },
+    // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
+    unsafe { Sprite::new(&SPRITE_PALETTE_9, SPRITE_BYTES.0.split_at(15360).1.split_at(128).0, Size::S16x16) },
+    // SAFETY: 32-byte tiles at 32-byte offsets of 4-byte-aligned data.
+    unsafe { Sprite::new(&SPRITE_PALETTE_9, SPRITE_BYTES.0.split_at(15488).1.split_at(128).0, Size::S16x16) },
 ];
 
 /// Sprite frames by sprite id (`game_data::sprites::*`).
-pub static SPRITES: [&[Sprite]; 8] = [&SPRITE_PLAYER, &SPRITE_SWORD, &SPRITE_SLIME, &SPRITE_BEAST, &SPRITE_OCTOPUS, &SPRITE_ROCK, &SPRITE_PICKUP, &SPRITE_PUFF];
+pub static SPRITES: [&[Sprite]; 11] = [&SPRITE_PLAYER, &SPRITE_SWORD, &SPRITE_SLIME, &SPRITE_BEAST, &SPRITE_OCTOPUS, &SPRITE_ROCK, &SPRITE_PICKUP, &SPRITE_PUFF, &SPRITE_OLDMAN, &SPRITE_WOMAN, &SPRITE_VILLAGER];

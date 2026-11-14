@@ -8,7 +8,7 @@
 
 pub mod generated;
 
-pub use generated::{maps, sprites, tiles};
+pub use generated::{maps, sprites, text, tiles, ui};
 
 /// `tiles::FLAGS` bit: the tile blocks movement.
 pub const TILE_SOLID: u8 = 1 << 0;
@@ -119,6 +119,20 @@ impl MapData {
 pub mod things {
     /// An enemy; `a` = `enemy::*`.
     pub const ENEMY: u8 = 1;
+    /// A villager you can talk to; `a` = text id, `b` = `npc::*` look.
+    pub const NPC: u8 = 2;
+    /// A readable sign (on a solid sign tile); `a` = text id.
+    pub const SIGN: u8 = 3;
+
+    /// NPC looks (`Thing::b` when `kind == NPC`).
+    pub mod npc {
+        /// Old man.
+        pub const OLDMAN: u16 = 0;
+        /// Woman.
+        pub const WOMAN: u16 = 1;
+        /// Villager.
+        pub const VILLAGER: u16 = 2;
+    }
 
     /// Enemy types (`Thing::a` when `kind == ENEMY`).
     pub mod enemy {

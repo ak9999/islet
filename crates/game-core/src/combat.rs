@@ -191,6 +191,9 @@ mod tests {
         g.tick(Buttons::NONE);
         assert!(matches!(g.mode(), Mode::Dying { .. }));
         run(&mut g, Buttons::NONE, u32::from(DYING_TICKS) + 40);
+        assert!(matches!(g.mode(), Mode::GameOver { .. }));
+        g.tick(Buttons::START);
+        run(&mut g, Buttons::NONE, 40);
         assert_eq!(g.mode(), Mode::Play);
         assert_eq!(g.hud.health, g.hud.max_health);
         assert_eq!(g.location().0, maps::TESTROOM);

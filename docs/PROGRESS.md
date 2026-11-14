@@ -217,3 +217,31 @@
 **Deferred / open**
 - The HUD is still placeholder rectangles on desktop and missing on the GBA (M6).
 - Enemy balance (speeds, damage, drop rates) is a first guess.
+
+## M6 — UI and story plumbing (2026-11-14)
+
+**Done**
+- UI grid (30×20 × 8×8 tiles) built by the core; rendered on desktop and on
+  a GBA background.
+- HUD: B/A item icons, gem counter, hearts (empty/half/full).
+- Dialogue: typewriter text, pages, an NPC (3 villagers + 1 in the house) and
+  a signpost; text comes from Tiled `npc`/`sign` objects and is wrapped by
+  assetc.
+- Title screen, pause/inventory menu with A/B assignment, game over.
+- Art: the pack's 8×8 font (recoloured), wooden box frame, hearts, gem,
+  sword and shield icons, three villager sprites, signpost tile.
+- assetc: `[uiset]`, text table, `npc`/`sign` objects; compose: 8-px cells,
+  `tint`, and an error for cells under a `copy` image (that bug hid the sign).
+
+**Verified**
+- Acceptance tests (`tests/ui.rs`): read the sign (2 pages, typewriter),
+  talk to the 3 villagers (each turns to face you); swap sword and shield
+  between A and B and check B now swings and A shields; pause freezes the
+  game (player, enemies, HUD) on four different maps.
+- Golden replays (4, including `m6_talk`) match on the GBA.
+- The GBA screen (rebuilt from VRAM) matches desktop, HUD included.
+  Screenshots of the title, dialogue and inventory look right.
+- Talk demo on the GBA: no slow frames except the first frame of the game.
+
+**Deferred / open**
+- The house could use furniture; NPCs don't walk around yet.

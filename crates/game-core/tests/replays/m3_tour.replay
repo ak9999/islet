@@ -2,7 +2,7 @@
 # M3 acceptance tour, recorded by tests/tour.rs (RECORD_TOUR=1):
 # all 16 overworld rooms, into the house and back out.
 #! peaceful
-#! hash 0x8ac0d052
+#! hash 0x976fc5e5
 1 LEFT+UP
 117 LEFT
 64 -

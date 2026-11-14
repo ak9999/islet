@@ -32,6 +32,8 @@ pub enum Kind {
     Gem,
     /// Defeat effect; spawns `drop` when it finishes.
     Puff,
+    /// A villager: `timer` = text id, `state` = look (`things::npc::*`).
+    Npc,
 }
 
 impl Kind {
@@ -63,6 +65,7 @@ impl Kind {
             Kind::Rock => (4, 4, 8, 8),
             Kind::Heart | Kind::Gem => (3, 3, 10, 10),
             Kind::Puff => (0, 0, 0, 0),
+            Kind::Npc => (0, 0, 16, 16),
             _ => (2, 3, 12, 12),
         }
     }
@@ -177,10 +180,16 @@ impl Entity {
             Kind::Rock => sprites::ROCK,
             Kind::Heart | Kind::Gem => sprites::PICKUP,
             Kind::Puff => sprites::PUFF,
+            Kind::Npc => match u16::from(self.state) {
+                game_data::things::npc::WOMAN => sprites::WOMAN,
+                game_data::things::npc::VILLAGER => sprites::VILLAGER,
+                _ => sprites::OLDMAN,
+            },
         };
         let frame = match self.kind {
             Kind::Heart => 0,
             Kind::Gem => 1,
+            Kind::Npc => self.dir as u8,
             _ => self.anim.frame(),
         };
         Some((sheet, frame))
@@ -260,6 +269,7 @@ impl Entity {
                     return (false, Effect::None);
                 }
             }
+            Kind::Npc => return (true, Effect::None),
             Kind::Heart | Kind::Gem => {
                 self.timer = self.timer.saturating_sub(1);
                 if self.timer == 0 {
@@ -449,17 +459,25 @@ impl Entities {
         }
     }
 
-    /// Spawn the enemies placed in room `room` of `map`.
-    pub fn spawn_from_map(&mut self, map: &game_data::MapData, room: u8) {
+    /// Spawn what's placed in room `room` of `map`: NPCs always, enemies
+    /// only if `enemies` is set.
+    pub fn spawn_from_map(&mut self, map: &game_data::MapData, room: u8, enemies: bool) {
         use game_data::things;
-        for t in map.things.iter().filter(|t| t.room == room && t.kind == things::ENEMY) {
-            let kind = match t.a {
-                things::enemy::SLIME => Kind::Slime,
-                things::enemy::BEAST => Kind::Beast,
-                things::enemy::OCTOPUS => Kind::Octopus,
+        for t in map.things.iter().filter(|t| t.room == room) {
+            let kind = match (t.kind, t.a) {
+                (things::ENEMY, _) if !enemies => continue,
+                (things::ENEMY, things::enemy::SLIME) => Kind::Slime,
+                (things::ENEMY, things::enemy::BEAST) => Kind::Beast,
+                (things::ENEMY, things::enemy::OCTOPUS) => Kind::Octopus,
+                (things::NPC, _) => Kind::Npc,
                 _ => continue,
             };
-            self.spawn(Entity::new(kind, t.x.into(), t.y.into()));
+            let mut e = Entity::new(kind, t.x.into(), t.y.into());
+            if kind == Kind::Npc {
+                e.timer = t.a;
+                e.state = t.b as u8;
+            }
+            self.spawn(e);
         }
     }
 

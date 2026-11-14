@@ -18,6 +18,16 @@ sword = "vendor/ninja_adventure/Items/Weapons/Sword/Sprite.png"
 iconheart = "vendor/ninja_adventure/Ui/Receptacle/IconHeart.png"
 gem = "vendor/ninja_adventure/Items/Resource/GemGreen.png"
 smoke = "vendor/ninja_adventure/FX/Smoke/Smoke/SpriteSheet.png"
+element = "vendor/ninja_adventure/Backgrounds/Tilesets/TilesetElement.png"
+font = "vendor/ninja_adventure/Ui/Font/font8x8.png"
+nine = "vendor/ninja_adventure/Ui/Theme/Theme Wood/nine_path_bg.png"
+focus = "vendor/ninja_adventure/Ui/Theme/Theme Wood/nine_path_focus.png"
+slot = "vendor/ninja_adventure/Ui/Theme/Theme Wood/inventory_cell.png"
+hearts = "vendor/ninja_adventure/Ui/Receptacle/Heart.png"
+guard = "vendor/ninja_adventure/Ui/Skill Icon/Items & Weapon/Guard.png"
+oldman = "vendor/ninja_adventure/Actor/Character/OldMan/SpriteSheet.png"
+woman = "vendor/ninja_adventure/Actor/Character/Woman/SpriteSheet.png"
+villager = "vendor/ninja_adventure/Actor/Character/Villager/SpriteSheet.png"
 
 # ------------------------------------------------------------------ overworld
 [[image]]
@@ -229,6 +239,11 @@ pos = [3, 5]
 note = "DIRT_SPOT"
 layers = ["floor 3 10"]
 
+[[image.cell]]
+pos = [4, 5]
+note = "SIGN"
+layers = ["floor 0 12", "element 13 0"]
+
 # ---------------------------------------------------------------------- hero
 [[image]]
 out = "src/sprites/player.png"
@@ -313,19 +328,19 @@ grid = [4, 1]
 
 [[image.cell]]
 pos = [0, 0]
-layers = ["sword px 0 0 6 16 at 5 0"]
+layers = ["nine px 4 4 8 8", "sword px 0 0 6 16 at 5 0"]
 
 [[image.cell]]
 pos = [1, 0]
-layers = ["sword px 0 0 6 16 at 0 5 rot90"]
+layers = ["nine px 4 4 8 8", "sword px 0 0 6 16 at 0 5 rot90"]
 
 [[image.cell]]
 pos = [2, 0]
-layers = ["sword px 0 0 6 16 at 5 0 rot180"]
+layers = ["nine px 4 4 8 8", "sword px 0 0 6 16 at 5 0 rot180"]
 
 [[image.cell]]
 pos = [3, 0]
-layers = ["sword px 0 0 6 16 at 0 5 rot270"]
+layers = ["nine px 4 4 8 8", "sword px 0 0 6 16 at 0 5 rot270"]
 
 # Pickups: heart (frame 0) and gem (frame 1).
 [[image]]
@@ -339,3 +354,579 @@ layers = ["iconheart px 0 0 14 12 at 1 2"]
 [[image.cell]]
 pos = [1, 0]
 layers = ["gem 0 0"]
+
+# ----------------------------------------------------------------------- UI
+# 8×8 UI tiles: box frame, cursor, the font (ASCII 32-127, recoloured cream
+# and drawn on the box fill, so text always sits on an opaque panel),
+# and 16×16 icons stored as 4 consecutive tiles (TL, TR, BL, BR).
+[[image]]
+out = "src/ui/ui.png"
+grid = [16, 9]
+cell_size = 8
+
+[[image.cell]]
+pos = [1, 0]
+note = "BOX_TL"
+layers = ["nine px 0 0 8 8"]
+
+[[image.cell]]
+pos = [2, 0]
+note = "BOX_T"
+layers = ["nine px 4 0 8 8"]
+
+[[image.cell]]
+pos = [3, 0]
+note = "BOX_TR"
+layers = ["nine px 8 0 8 8"]
+
+[[image.cell]]
+pos = [4, 0]
+note = "BOX_L"
+layers = ["nine px 0 4 8 8"]
+
+[[image.cell]]
+pos = [5, 0]
+note = "BOX_FILL"
+layers = ["nine px 4 4 8 8"]
+
+[[image.cell]]
+pos = [6, 0]
+note = "BOX_R"
+layers = ["nine px 8 4 8 8"]
+
+[[image.cell]]
+pos = [7, 0]
+note = "BOX_BL"
+layers = ["nine px 0 8 8 8"]
+
+[[image.cell]]
+pos = [8, 0]
+note = "BOX_B"
+layers = ["nine px 4 8 8 8"]
+
+[[image.cell]]
+pos = [9, 0]
+note = "BOX_BR"
+layers = ["nine px 8 8 8 8"]
+
+[[image.cell]]
+pos = [10, 0]
+note = "CURSOR"
+layers = ["focus px 0 0 8 8"]
+
+[[image.cell]]
+pos = [0, 1]
+layers = ["nine px 4 4 8 8", "font px 0 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [1, 1]
+layers = ["nine px 4 4 8 8", "font px 8 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [2, 1]
+layers = ["nine px 4 4 8 8", "font px 16 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [3, 1]
+layers = ["nine px 4 4 8 8", "font px 24 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [4, 1]
+layers = ["nine px 4 4 8 8", "font px 32 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [5, 1]
+layers = ["nine px 4 4 8 8", "font px 40 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [6, 1]
+layers = ["nine px 4 4 8 8", "font px 48 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [7, 1]
+layers = ["nine px 4 4 8 8", "font px 56 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [8, 1]
+layers = ["nine px 4 4 8 8", "font px 64 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [9, 1]
+layers = ["nine px 4 4 8 8", "font px 72 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [10, 1]
+layers = ["nine px 4 4 8 8", "font px 80 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [11, 1]
+layers = ["nine px 4 4 8 8", "font px 88 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [12, 1]
+layers = ["nine px 4 4 8 8", "font px 96 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [13, 1]
+layers = ["nine px 4 4 8 8", "font px 104 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [14, 1]
+layers = ["nine px 4 4 8 8", "font px 112 0 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [15, 1]
+layers = ["nine px 4 4 8 8", "font px 0 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [0, 2]
+layers = ["nine px 4 4 8 8", "font px 8 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [1, 2]
+layers = ["nine px 4 4 8 8", "font px 16 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [2, 2]
+layers = ["nine px 4 4 8 8", "font px 24 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [3, 2]
+layers = ["nine px 4 4 8 8", "font px 32 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [4, 2]
+layers = ["nine px 4 4 8 8", "font px 40 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [5, 2]
+layers = ["nine px 4 4 8 8", "font px 48 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [6, 2]
+layers = ["nine px 4 4 8 8", "font px 56 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [7, 2]
+layers = ["nine px 4 4 8 8", "font px 64 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [8, 2]
+layers = ["nine px 4 4 8 8", "font px 72 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [9, 2]
+layers = ["nine px 4 4 8 8", "font px 80 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [10, 2]
+layers = ["nine px 4 4 8 8", "font px 88 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [11, 2]
+layers = ["nine px 4 4 8 8", "font px 96 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [12, 2]
+layers = ["nine px 4 4 8 8", "font px 104 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [13, 2]
+layers = ["nine px 4 4 8 8", "font px 112 8 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [14, 2]
+layers = ["nine px 4 4 8 8", "font px 0 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [15, 2]
+layers = ["nine px 4 4 8 8", "font px 8 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [0, 3]
+layers = ["nine px 4 4 8 8", "font px 16 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [1, 3]
+layers = ["nine px 4 4 8 8", "font px 24 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [2, 3]
+layers = ["nine px 4 4 8 8", "font px 32 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [3, 3]
+layers = ["nine px 4 4 8 8", "font px 40 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [4, 3]
+layers = ["nine px 4 4 8 8", "font px 48 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [5, 3]
+layers = ["nine px 4 4 8 8", "font px 56 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [6, 3]
+layers = ["nine px 4 4 8 8", "font px 64 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [7, 3]
+layers = ["nine px 4 4 8 8", "font px 72 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [8, 3]
+layers = ["nine px 4 4 8 8", "font px 80 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [9, 3]
+layers = ["nine px 4 4 8 8", "font px 88 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [10, 3]
+layers = ["nine px 4 4 8 8", "font px 96 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [11, 3]
+layers = ["nine px 4 4 8 8", "font px 104 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [12, 3]
+layers = ["nine px 4 4 8 8", "font px 112 16 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [13, 3]
+layers = ["nine px 4 4 8 8", "font px 0 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [14, 3]
+layers = ["nine px 4 4 8 8", "font px 8 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [15, 3]
+layers = ["nine px 4 4 8 8", "font px 16 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [0, 4]
+layers = ["nine px 4 4 8 8", "font px 24 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [1, 4]
+layers = ["nine px 4 4 8 8", "font px 32 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [2, 4]
+layers = ["nine px 4 4 8 8", "font px 40 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [3, 4]
+layers = ["nine px 4 4 8 8", "font px 48 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [4, 4]
+layers = ["nine px 4 4 8 8", "font px 56 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [5, 4]
+layers = ["nine px 4 4 8 8", "font px 64 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [6, 4]
+layers = ["nine px 4 4 8 8", "font px 72 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [7, 4]
+layers = ["nine px 4 4 8 8", "font px 80 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [8, 4]
+layers = ["nine px 4 4 8 8", "font px 88 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [9, 4]
+layers = ["nine px 4 4 8 8", "font px 96 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [10, 4]
+layers = ["nine px 4 4 8 8", "font px 104 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [11, 4]
+layers = ["nine px 4 4 8 8", "font px 112 24 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [12, 4]
+layers = ["nine px 4 4 8 8", "font px 0 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [13, 4]
+layers = ["nine px 4 4 8 8", "font px 8 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [14, 4]
+layers = ["nine px 4 4 8 8", "font px 16 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [15, 4]
+layers = ["nine px 4 4 8 8", "font px 24 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [0, 5]
+layers = ["nine px 4 4 8 8", "font px 32 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [1, 5]
+layers = ["nine px 4 4 8 8", "font px 40 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [2, 5]
+layers = ["nine px 4 4 8 8", "font px 48 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [3, 5]
+layers = ["nine px 4 4 8 8", "font px 56 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [4, 5]
+layers = ["nine px 4 4 8 8", "font px 64 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [5, 5]
+layers = ["nine px 4 4 8 8", "font px 72 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [6, 5]
+layers = ["nine px 4 4 8 8", "font px 80 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [7, 5]
+layers = ["nine px 4 4 8 8", "font px 88 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [8, 5]
+layers = ["nine px 4 4 8 8", "font px 96 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [9, 5]
+layers = ["nine px 4 4 8 8", "font px 104 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [10, 5]
+layers = ["nine px 4 4 8 8", "font px 112 32 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [11, 5]
+layers = ["nine px 4 4 8 8", "font px 0 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [12, 5]
+layers = ["nine px 4 4 8 8", "font px 8 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [13, 5]
+layers = ["nine px 4 4 8 8", "font px 16 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [14, 5]
+layers = ["nine px 4 4 8 8", "font px 24 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [15, 5]
+layers = ["nine px 4 4 8 8", "font px 32 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [0, 6]
+layers = ["nine px 4 4 8 8", "font px 40 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [1, 6]
+layers = ["nine px 4 4 8 8", "font px 48 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [2, 6]
+layers = ["nine px 4 4 8 8", "font px 56 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [3, 6]
+layers = ["nine px 4 4 8 8", "font px 64 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [4, 6]
+layers = ["nine px 4 4 8 8", "font px 72 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [5, 6]
+layers = ["nine px 4 4 8 8", "font px 80 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [6, 6]
+layers = ["nine px 4 4 8 8", "font px 88 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [7, 6]
+layers = ["nine px 4 4 8 8", "font px 96 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [8, 6]
+layers = ["nine px 4 4 8 8", "font px 104 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [9, 6]
+layers = ["nine px 4 4 8 8", "font px 112 40 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [10, 6]
+layers = ["nine px 4 4 8 8", "font px 0 48 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [11, 6]
+layers = ["nine px 4 4 8 8", "font px 8 48 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [12, 6]
+layers = ["nine px 4 4 8 8", "font px 16 48 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [13, 6]
+layers = ["nine px 4 4 8 8", "font px 24 48 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [14, 6]
+layers = ["nine px 4 4 8 8", "font px 32 48 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [15, 6]
+layers = ["nine px 4 4 8 8", "font px 40 48 8 8 tint f8f0d8"]
+
+[[image.cell]]
+pos = [0, 7]
+note = "HEART_EMPTY"
+layers = ["nine px 4 4 8 8", "hearts px 0 0 8 8"]
+
+[[image.cell]]
+pos = [1, 7]
+layers = ["nine px 4 4 8 8", "hearts px 8 0 8 8"]
+
+[[image.cell]]
+pos = [2, 7]
+layers = ["nine px 4 4 8 8", "hearts px 0 8 8 8"]
+
+[[image.cell]]
+pos = [3, 7]
+layers = ["nine px 4 4 8 8", "hearts px 8 8 8 8"]
+
+[[image.cell]]
+pos = [4, 7]
+note = "HEART_HALF"
+layers = ["nine px 4 4 8 8", "hearts px 32 0 8 8"]
+
+[[image.cell]]
+pos = [5, 7]
+layers = ["nine px 4 4 8 8", "hearts px 40 0 8 8"]
+
+[[image.cell]]
+pos = [6, 7]
+layers = ["nine px 4 4 8 8", "hearts px 32 8 8 8"]
+
+[[image.cell]]
+pos = [7, 7]
+layers = ["nine px 4 4 8 8", "hearts px 40 8 8 8"]
+
+[[image.cell]]
+pos = [8, 7]
+note = "HEART_FULL"
+layers = ["nine px 4 4 8 8", "hearts px 64 0 8 8"]
+
+[[image.cell]]
+pos = [9, 7]
+layers = ["nine px 4 4 8 8", "hearts px 72 0 8 8"]
+
+[[image.cell]]
+pos = [10, 7]
+layers = ["nine px 4 4 8 8", "hearts px 64 8 8 8"]
+
+[[image.cell]]
+pos = [11, 7]
+layers = ["nine px 4 4 8 8", "hearts px 72 8 8 8"]
+
+[[image.cell]]
+pos = [12, 7]
+note = "GEM"
+layers = ["nine px 4 4 8 8", "gem px 0 0 8 8"]
+
+[[image.cell]]
+pos = [13, 7]
+layers = ["nine px 4 4 8 8", "gem px 8 0 8 8"]
+
+[[image.cell]]
+pos = [14, 7]
+layers = ["nine px 4 4 8 8", "gem px 0 8 8 8"]
+
+[[image.cell]]
+pos = [15, 7]
+layers = ["nine px 4 4 8 8", "gem px 8 8 8 8"]
+
+[[image.cell]]
+pos = [0, 8]
+note = "SWORD_ICON"
+layers = ["nine px 4 4 8 8", "sword px 0 0 3 8 at 5 0"]
+
+[[image.cell]]
+pos = [1, 8]
+layers = ["nine px 4 4 8 8", "sword px 3 0 3 8"]
+
+[[image.cell]]
+pos = [2, 8]
+layers = ["nine px 4 4 8 8", "sword px 0 8 3 8 at 5 0"]
+
+[[image.cell]]
+pos = [3, 8]
+layers = ["nine px 4 4 8 8", "sword px 3 8 3 8"]
+
+[[image.cell]]
+pos = [4, 8]
+note = "SHIELD_ICON"
+layers = ["nine px 4 4 8 8", "guard px 4 4 8 8"]
+
+[[image.cell]]
+pos = [5, 8]
+layers = ["nine px 4 4 8 8", "guard px 12 4 8 8"]
+
+[[image.cell]]
+pos = [6, 8]
+layers = ["nine px 4 4 8 8", "guard px 4 12 8 8"]
+
+[[image.cell]]
+pos = [7, 8]
+layers = ["nine px 4 4 8 8", "guard px 12 12 8 8"]
+
+[[image.cell]]
+pos = [8, 8]
+note = "SLOT"
+layers = ["nine px 4 4 8 8", "slot px 0 0 8 8"]
+
+[[image.cell]]
+pos = [9, 8]
+layers = ["nine px 4 4 8 8", "slot px 8 0 8 8"]
+
+[[image.cell]]
+pos = [10, 8]
+layers = ["nine px 4 4 8 8", "slot px 0 8 8 8"]
+
+[[image.cell]]
+pos = [11, 8]
+layers = ["nine px 4 4 8 8", "slot px 8 8 8 8"]
+
+# ------------------------------------------------------------------ villagers
+# Only row 0 (standing, facing down/up/left/right).
+[[image]]
+out = "src/sprites/oldman.png"
+copy = ["oldman", 0, 0, 64, 16]
+
+[[image]]
+out = "src/sprites/woman.png"
+copy = ["woman", 0, 0, 64, 16]
+
+[[image]]
+out = "src/sprites/villager.png"
+copy = ["villager", 0, 0, 64, 16]

@@ -268,3 +268,35 @@ never answers. The tool grants the ROM's folder explicitly.
   The GBA shows them in reverse order (lower OAM slots draw on top).
 - `#! peaceful` / `Game::set_peaceful`: no enemies, used by the M3 tour test
   so exploring tests don't depend on surviving fights.
+
+## D-027 — UI as an 8×8 tile grid (M6)
+
+All UI (HUD, dialogue, menus, title, game over) is one 30×20 grid of 8×8 UI
+tile ids that the core rebuilds every tick (`ui.rs`, `modes.rs`), carried in
+`FrameView.ui`. Desktop draws the tiles from the atlas; the GBA puts them on a
+second background (priority 0) with a per-cell cache. This mirrors the GBA's
+text layer, so both platforms show identical UI and text needs no
+per-platform code. The UI tiles are background tiles on the GBA, so they share
+the 16 palettes with the world (6 used).
+- Font: the pack's 8×8 font, recoloured cream and drawn onto the box fill
+  (new compose options: 8-px cells and `tint`). Text always sits on a panel,
+  as in Link's Awakening. Icons are drawn onto the fill too.
+- Dialogue text is word-wrapped at build time (26 columns, 3 lines per page;
+  a blank line starts a page), so the core never measures text. It's typed at
+  1 character per 2 ticks; A/B shows the whole page, then goes to the next.
+- Fades darken the world only, never the UI.
+- Opening the pause menu writes about 290 UI cells in one frame on the GBA (may
+  drop one frame); every other UI change is small.
+
+## D-028 — Items on buttons; title, pause and game over (M6)
+
+- `Inventory` holds owned items and what's on A and B (start: sword on A,
+  shield on B). The pause menu (START) assigns the selected item to A or B,
+  swapping with the other button. The player's actions follow the assignment.
+- Talking: pressing A with an NPC or sign within 16 px in front opens its
+  text instead of using the A item. NPCs turn to face the player and block
+  their tile.
+- `Game::new_title` starts on the title screen (real frontends);
+  `Game::new` starts in play (tests and replays). On the GBA, how long the
+  title was shown is mixed into the RNG seed (its only entropy source).
+- Death now leads to a GAME OVER screen; START continues from the last spawn.

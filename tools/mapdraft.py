@@ -19,12 +19,14 @@ Draft format (blank lines and lines starting with ';' are ignored):
     place NAME X Y                  put a stamp with its top-left at tile X,Y
     spawn NAME X Y [FACING]         spawn object on tile X,Y (down/up/left/right)
     warp X Y W H MAP SPAWN          warp rectangle in tiles -> map + spawn
-    thing TYPE X Y [NAME] [k=v ...] other object (enemy, npc, chest, ...)
+    thing TYPE X Y [NAME] [k=v ...] other object (enemy, npc, sign, ...);
+                                    quote values with spaces: text="Hi there"
 
 Only uses the Python standard library.
 """
 
 import json
+import shlex
 import sys
 from pathlib import Path
 
@@ -64,7 +66,8 @@ def main(path):
             continue
         if not line.strip() or line.lstrip().startswith(";"):
             continue
-        words = line.split()
+        # shlex: `thing npc 3 4 text="Hello there"` keeps quoted values whole.
+        words = shlex.split(line)
         cmd = words[0]
         if mode == "legend" and len(cmd) == 1 and len(words) == 2:
             legend[cmd] = words[1]
@@ -152,7 +155,9 @@ def main(path):
             kind, x, y = words[1], int(words[2]) * TILE, int(words[3]) * TILE
             rest = words[4:]
             nm = rest.pop(0) if rest and "=" not in rest[0] else ""
-            props = [tuple(r.split("=", 1)) for r in rest]
+            # `\n` in a draft value means a real line break (as in a Tiled
+            # multi-line property); a blank line starts a new dialogue page.
+            props = [(k, v.replace("\\n", "\n")) for k, v in (r.split("=", 1) for r in rest)]
             add(kind, nm, x, y, TILE, TILE, props)
 
     empty = [0] * (w * h)

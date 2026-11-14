@@ -4,13 +4,9 @@
 
 use crate::atlas;
 use game_core::player::HITBOX;
-use game_core::{FrameView, HUD_H, METATILE, ROOM_W, Rgb15, SCREEN_W, SpriteCmd, SpriteId};
+use game_core::{FrameView, METATILE, ROOM_W, Rgb15, SpriteCmd, SpriteId};
 use macroquad::prelude::*;
 
-// The HUD is still placeholder rectangles until M6 (UI).
-const HUD_BG: Rgb15 = Rgb15::new(3, 3, 5);
-const HEART: Rgb15 = Rgb15::new(29, 4, 6);
-const HEART_EMPTY: Rgb15 = Rgb15::new(10, 3, 4);
 /// Drawn for ids missing from the atlas, so mistakes are obvious.
 const MISSING: Rgb15 = Rgb15::new(31, 0, 31);
 
@@ -78,12 +74,20 @@ impl Renderer {
             }
         }
 
-        draw_hud(view);
-
-        // Screen fade (warps): 0 = none, 16 = black.
+        // Fade darkens the world only; the UI stays readable.
         if view.fade > 0 {
             let a = f32::from(view.fade.min(16)) / 16.0;
             draw_rectangle(0.0, 0.0, 240.0, 160.0, Color::new(0.0, 0.0, 0.0, a));
+        }
+
+        // UI layer: 30×20 cells of 8×8 tiles.
+        for (i, &id) in (0i32..).zip(view.ui.iter()) {
+            if id == 0 {
+                continue;
+            }
+            if let Some(&r) = atlas::UI_RECTS.get(usize::from(id)) {
+                self.blit(r, (i % 30) * 8, (i / 30) * 8, false);
+            }
         }
     }
 
@@ -95,23 +99,6 @@ impl Renderer {
         match rect_index.and_then(|i| atlas::FRAME_RECTS.get(i)) {
             Some(&r) => self.blit(r, x, y, s.flip_x),
             None => rect(x, y, 16, 16, MISSING),
-        }
-    }
-}
-
-fn draw_hud(view: &FrameView<'_>) {
-    rect(0, 0, i32::from(SCREEN_W), i32::from(HUD_H), HUD_BG);
-    // Hearts: health is in half-hearts.
-    let hearts = view.hud.max_health.div_ceil(2);
-    for i in 0..hearts {
-        let x = 4 + i32::from(i) * 9;
-        let full = view.hud.health >= (i + 1) * 2;
-        let half = !full && view.hud.health > i * 2;
-        rect(x, 4, 7, 7, HEART_EMPTY);
-        if full {
-            rect(x, 4, 7, 7, HEART);
-        } else if half {
-            rect(x, 4, 4, 7, HEART);
         }
     }
 }

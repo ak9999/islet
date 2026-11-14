@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 5,
- "nextobjectid": 3,
+ "nextobjectid": 4,
  "tilesets": [
   {
    "firstgid": 1,
@@ -519,6 +519,29 @@
        "name": "spawn",
        "type": "string",
        "value": "HOUSE_DOOR"
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "",
+     "type": "npc",
+     "x": 112,
+     "y": 48,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "sprite",
+       "type": "string",
+       "value": "oldman"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "Make yourself at home! Rest a while before you go exploring."
       }
      ]
     }

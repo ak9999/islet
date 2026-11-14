@@ -78,7 +78,10 @@ impl Automation {
                 eprintln!("replay: {e}");
                 std::process::exit(1)
             }),
-            None => Game::new(seed),
+            // Recordings start in play (like replays); normal sessions
+            // start on the title screen.
+            None if self.record_path.is_some() => Game::new(seed),
+            None => Game::new_title(seed),
         }
     }
 
