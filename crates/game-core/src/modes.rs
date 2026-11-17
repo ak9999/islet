@@ -59,6 +59,7 @@ impl Game {
             // How long the title was shown is the GBA's only source of
             // randomness; mix it into the seed.
             self.rng = Rng::new(self.rng.state() ^ u32::from(t).wrapping_mul(0x9e37_79b9));
+            self.sfx(game_data::audio::sfx::MENU_OK);
             return Mode::FadeOut { t: 0, map: maps::START_MAP, spawn: maps::START_SPAWN };
         }
         Mode::Title { t: t.wrapping_add(1) }
@@ -68,6 +69,10 @@ impl Game {
         d.t = d.t.wrapping_add(1);
         if !d.fully_shown() && d.t.is_multiple_of(TYPE_TICKS) {
             d.shown += 1;
+            // A soft blip every third letter.
+            if d.shown % 3 == 1 {
+                self.sfx(game_data::audio::sfx::TEXT);
+            }
         }
         if self.input.pressed.intersects(Buttons::A | Buttons::B) {
             if !d.fully_shown() {
@@ -86,22 +91,28 @@ impl Game {
         let list = self.inventory.list();
         let count = list.iter().filter(|i| **i != Item::None).count() as u8;
         let pressed = self.input.pressed;
+        use game_data::audio::sfx;
         if pressed.contains(Buttons::START) {
+            self.sfx(sfx::MENU_OPEN);
             return Mode::Play;
         }
         if pressed.contains(Buttons::DOWN) && cursor + 1 < count {
             cursor += 1;
+            self.sfx(sfx::MENU_MOVE);
         }
         if pressed.contains(Buttons::UP) && cursor > 0 {
             cursor -= 1;
+            self.sfx(sfx::MENU_MOVE);
         }
         let item = list.get(usize::from(cursor)).copied().unwrap_or(Item::None);
         if item != Item::None {
             if pressed.contains(Buttons::A) {
                 self.inventory.set_a(item);
+                self.sfx(sfx::MENU_OK);
             }
             if pressed.contains(Buttons::B) {
                 self.inventory.set_b(item);
+                self.sfx(sfx::MENU_OK);
             }
         }
         Mode::Pause { cursor }

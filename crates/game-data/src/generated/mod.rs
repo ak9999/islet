@@ -5,6 +5,9 @@ pub const DATA_FORMAT_VERSION: u16 = 3;
 
 #[allow(missing_docs)]
 #[rustfmt::skip]
+pub mod audio;
+#[allow(missing_docs)]
+#[rustfmt::skip]
 pub mod maps;
 #[allow(missing_docs)]
 #[rustfmt::skip]

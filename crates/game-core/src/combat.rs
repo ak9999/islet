@@ -20,6 +20,9 @@ impl Game {
     /// Run entities and resolve every interaction for this tick. Returns a
     /// new mode if the player died.
     pub(crate) fn combat(&mut self) -> Option<Mode> {
+        use game_data::audio::sfx;
+        let mut sounds = 0u32;
+        let mut play = |id: u8| sounds |= 1 << id;
         // 1. Entities think and move. Each is copied out, updated, written
         //    back; spawns (rocks, puffs) go into free slots.
         let mut defeated_boss = None;
@@ -35,6 +38,14 @@ impl Game {
                 self.entities.slots[i] = if keep { e } else { Entity::default() };
                 if !keep && e.kind.is_big() {
                     defeated_boss = Some(e);
+                }
+                if !keep && e.kind.is_enemy() {
+                    play(sfx::DEFEAT);
+                }
+                if matches!(effect, Effect::Burst(_))
+                    || matches!(effect, Effect::Spawn(n) if keep && n.kind == Kind::Rock)
+                {
+                    play(sfx::SHOOT);
                 }
                 match effect {
                     Effect::None => {}
@@ -68,7 +79,9 @@ impl Game {
                     continue;
                 }
                 if e.kind.is_enemy() {
-                    e.take_hit(SWORD_DAMAGE, push);
+                    if e.take_hit(SWORD_DAMAGE, push) {
+                        play(sfx::HIT);
+                    }
                 } else if e.kind == Kind::Rock {
                     *e = Entity::default();
                 }
@@ -91,23 +104,30 @@ impl Game {
                         e.kb_dir = Dir::towards(self.player.centre(), from);
                     } else if self.player.hurt(from) {
                         self.hud.health = self.hud.health.saturating_sub(k.damage());
+                        play(sfx::HURT);
                     }
                 }
                 Kind::Rock => {
-                    if !self.player.blocks(from) && self.player.hurt(from) {
+                    if self.player.blocks(from) {
+                        play(sfx::BLOCK);
+                    } else if self.player.hurt(from) {
                         self.hud.health = self.hud.health.saturating_sub(Kind::Rock.damage());
+                        play(sfx::HURT);
                     }
                     *e = Entity::default();
                 }
                 Kind::Heart => {
+                    play(sfx::HEAL);
                     self.hud.health = (self.hud.health + 2).min(self.hud.max_health);
                     *e = Entity::default();
                 }
                 Kind::Gem => {
+                    play(sfx::PICKUP);
                     self.hud.gems = self.hud.gems.saturating_add(1);
                     *e = Entity::default();
                 }
                 Kind::Container => {
+                    play(sfx::ITEM);
                     container = Some(e.flag);
                     *e = Entity::default();
                 }
@@ -115,6 +135,7 @@ impl Game {
             }
         }
 
+        self.sfx |= sounds;
         // Applied after the loop: the loop borrows the entity list.
         if let Some(flag) = container {
             self.gain_heart();

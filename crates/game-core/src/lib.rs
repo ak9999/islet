@@ -35,7 +35,7 @@ pub mod world;
 pub use color::Rgb15;
 pub use fx::Fx;
 pub use input::{Buttons, Input};
-pub use view::{BgLayer, FrameView, HudState, SpriteCmd, SpriteId};
+pub use view::{AudioEvents, BgLayer, FrameView, HudState, SpriteCmd, SpriteId};
 
 use entity::Entities;
 use game_data::maps;
@@ -194,6 +194,9 @@ pub struct Game {
     room_entry: (Fx, Fx, Dir),
     /// The grapple.
     hook: dungeon::Hook,
+    /// Sound effects requested since the last `drain_audio` (bit mask).
+    /// Output only: not part of the state hash.
+    sfx: u32,
     /// Rebuilt at the end of every tick; `frame()` hands out a view of it.
     sprites: SpriteList,
 }
@@ -238,6 +241,7 @@ impl Game {
             show_item: 0,
             room_entry: (Fx::ZERO, Fx::ZERO, Dir::Down),
             hook: dungeon::Hook::default(),
+            sfx: 0,
             sprites: SpriteList::new(),
         };
         g.enter_spawn(map, spawn);
@@ -272,7 +276,10 @@ impl Game {
             Mode::FadeOut { t, map, spawn } => Mode::FadeOut { t: t + 1, map, spawn },
             Mode::FadeIn { t } if t + 1 >= FADE_TICKS => Mode::Play,
             Mode::FadeIn { t } => Mode::FadeIn { t: t + 1 },
-            Mode::Dying { t } if t + 1 >= combat::DYING_TICKS => Mode::GameOver { t: 0 },
+            Mode::Dying { t } if t + 1 >= combat::DYING_TICKS => {
+                self.sfx(game_data::audio::sfx::GAME_OVER);
+                Mode::GameOver { t: 0 }
+            }
             Mode::Dying { t } => {
                 // Spin around while falling over.
                 self.player.facing = Dir::from_u8([0, 3, 1, 2][usize::from((t >> 3) & 3)]);
@@ -361,6 +368,7 @@ impl Game {
     fn tick_play(&mut self) -> Mode {
         let Some(map) = self.map_data() else { return Mode::Play };
         if self.input.pressed.contains(Buttons::START) {
+            self.sfx(game_data::audio::sfx::MENU_OPEN);
             return Mode::Pause { cursor: 0 };
         }
         if self.input.pressed.contains(Buttons::A) && self.player.swing == 0 && self.hook.phase == 0
@@ -374,7 +382,9 @@ impl Game {
         }
         if self.hook.phase != 0 {
             self.tick_hook();
-        } else if !self.try_fire_hook() {
+        } else if self.try_fire_hook() {
+            self.sfx(game_data::audio::sfx::HOOK);
+        } else {
             let area = Area {
                 room: &self.room,
                 map,
@@ -383,6 +393,9 @@ impl Game {
                 flags: &self.flags,
             };
             self.player.update(&self.input, &area, self.inventory.a, self.inventory.b);
+            if self.player.swing == 1 {
+                self.sfx(game_data::audio::sfx::SWORD);
+            }
         }
         if let Some(mode) = self.combat() {
             return mode;
@@ -492,6 +505,25 @@ impl Game {
             }
             _ => base,
         }
+    }
+
+    /// Request a sound effect (`game_data::audio::sfx::*`).
+    pub(crate) fn sfx(&mut self, id: u8) {
+        self.sfx |= 1u32.checked_shl(u32::from(id)).unwrap_or(0);
+    }
+
+    /// Sounds to start (since the last call) and the music that should be
+    /// playing. Frontends call this once per displayed frame.
+    pub fn drain_audio(&mut self) -> AudioEvents {
+        use game_data::audio::music;
+        let boss = self.entities.slots.iter().any(|e| e.kind == entity::Kind::Cyclops);
+        let track = match self.mode {
+            Mode::Title { .. } => music::VILLAGE,
+            Mode::GameOver { .. } | Mode::Dying { .. } => music::NONE,
+            _ if boss => music::BOSS,
+            _ => game_data::audio::MAP_MUSIC.get(usize::from(self.map)).copied().unwrap_or(0),
+        };
+        AudioEvents { sfx: core::mem::take(&mut self.sfx), music: track }
     }
 
     /// What to draw this frame.
@@ -814,6 +846,22 @@ mod tests {
         // The start spawn is in the village room (1,1), local (144, 80).
         assert_eq!(g.location(), (maps::OVERWORLD, 1, 1));
         assert_eq!((player.x, player.y), (144, 80 + 16));
+    }
+
+    #[test]
+    fn audio_events() {
+        use game_data::audio::{music, sfx};
+        let mut g = Game::new_at(1, maps::TESTROOM, 0);
+        g.drain_audio();
+        g.tick(Buttons::A);
+        let a = g.drain_audio();
+        assert!(a.sounds().any(|s| s == sfx::SWORD), "swinging plays the sword sound");
+        assert_eq!(g.drain_audio().sfx, 0, "draining clears");
+        assert_eq!(a.music, music::NONE, "the test room has no music");
+        let mut g = Game::new(1);
+        assert_eq!(g.drain_audio().music, music::VILLAGE);
+        let mut g = Game::new_at(1, maps::DUNGEON, 0);
+        assert_eq!(g.drain_audio().music, music::DUNGEON);
     }
 
     #[test]

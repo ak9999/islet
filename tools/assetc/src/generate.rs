@@ -19,6 +19,11 @@ pub trait ImageSource {
     fn load_text(&self, rel: &str) -> Result<String, String> {
         Err(format!("{rel}: not found"))
     }
+
+    /// Load any file's bytes (audio) by its path relative to `assets/`.
+    fn load_bytes(&self, rel: &str) -> Result<Vec<u8>, String> {
+        Err(format!("{rel}: not found"))
+    }
 }
 
 /// Generated files keyed by path relative to the repository root.
@@ -101,6 +106,8 @@ pub fn generate(m: &Manifest, src: &dyn ImageSource) -> Result<Outputs, Vec<Stri
     let (sprites, anims, sprite_groups) = load_sprites(m, src, &mut errs);
     let maps = load_maps(m, src, &tiles, &tilesets, &mut errs);
     let start = resolve_start(m, &maps, &mut errs);
+    let map_music = crate::audio::map_music(m, &mut errs);
+    let audio_files = crate::audio::generate(m, src, &mut errs);
     if !errs.is_empty() {
         return Err(errs);
     }
@@ -121,6 +128,13 @@ pub fn generate(m: &Manifest, src: &dyn ImageSource) -> Result<Outputs, Vec<Stri
     }
     put(format!("{GAME_DATA_DIR}/maps.rs"), gen_maps_rs(&maps, start, &texts).into_bytes());
     put(format!("{GAME_DATA_DIR}/ui.rs"), crate::ui_text::gen_ui_rs(&ui).into_bytes());
+    put(
+        format!("{GAME_DATA_DIR}/audio.rs"),
+        crate::audio::gen_audio_rs(m, &map_music).into_bytes(),
+    );
+    for (path, bytes) in audio_files {
+        put(path, bytes);
+    }
     let msg_names: Vec<&String> = m.messages.keys().collect();
     put(
         format!("{GAME_DATA_DIR}/text.rs"),
@@ -511,6 +525,9 @@ fn gen_data_mod() -> String {
          /// Bumped whenever the shape of the generated data changes.\n\
          pub const DATA_FORMAT_VERSION: u16 = {DATA_FORMAT_VERSION};\n\
          \n\
+         #[allow(missing_docs)]\n\
+         #[rustfmt::skip]\n\
+         pub mod audio;\n\
          #[allow(missing_docs)]\n\
          #[rustfmt::skip]\n\
          pub mod maps;\n\

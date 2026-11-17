@@ -30,6 +30,35 @@ pub struct Manifest {
     /// `game_data::text::MSG_<NAME>`.
     #[serde(default)]
     pub messages: BTreeMap<String, String>,
+    /// Sound effects, in id order.
+    #[serde(default)]
+    pub sound: Vec<SoundDef>,
+    /// Music tracks, in id order (ids start at 1; 0 = silence).
+    #[serde(default)]
+    pub music: Vec<MusicDef>,
+}
+
+/// A sound effect.
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct SoundDef {
+    /// Constant name.
+    pub name: String,
+    /// `.wav` path relative to `assets/`.
+    pub file: String,
+}
+
+/// A music track.
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct MusicDef {
+    /// Constant name.
+    pub name: String,
+    /// `.ogg` or `.wav` path relative to `assets/`.
+    pub file: String,
+    /// Keep at most this many seconds on the GBA (default 60).
+    #[serde(default)]
+    pub gba_seconds: Option<u32>,
 }
 
 /// The UI tile image: 8×8 cells, numbered row by row from 0.
@@ -61,6 +90,9 @@ pub struct MapDef {
     pub name: String,
     /// `.tmj` path relative to `assets/`.
     pub file: String,
+    /// Music played on this map (a `[[music]]` name).
+    #[serde(default)]
+    pub music: Option<String>,
 }
 
 /// A tileset image cut into 16×16 metatiles, numbered row by row.
@@ -132,7 +164,21 @@ pub struct Compose {
     /// Short name → image path relative to `assets/`.
     pub sources: BTreeMap<String, String>,
     /// Images to produce.
+    #[serde(default)]
     pub image: Vec<ComposeImage>,
+    /// Files copied as they are (audio).
+    #[serde(default)]
+    pub file: Vec<ComposeFile>,
+}
+
+/// A file copied unchanged from the vendor packs into `assets/src`.
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct ComposeFile {
+    /// Output path relative to `assets/`.
+    pub out: String,
+    /// Source path relative to `assets/`.
+    pub from: String,
 }
 
 /// One output image.

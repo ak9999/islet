@@ -29,7 +29,7 @@ by the frontends, so M0 already proves "frontends only draw what core says".
 Colours use the GBA's 15-bit format (`game_core::Rgb15`) everywhere, so desktop
 can only show colours the GBA can show.
 
-## D-004 — macroquad audio feature off until M8
+## D-004 — macroquad audio feature off until M8 (superseded by D-030)
 
 macroquad is used with `default-features = false`. Its audio backend needs the
 ALSA development package (`libasound.so`) to link on Linux, which isn't
@@ -335,3 +335,34 @@ the 16 palettes with the world (6 used).
   the old one, a boss under attack was invisible half the time.
 - Item messages come from `[messages]` in the manifest (`MSG_*`). The item
   is held above the player's head while its message shows.
+
+## D-030 — Audio (M8)
+
+- **Core**: game events set bits in a 32-bit sound mask; `Game::drain_audio()`
+  returns it plus the music that should be playing: the map's track
+  (manifest `[[map]] music`), the boss theme while the cyclops lives, the
+  village theme on the title, silence on game over. Audio is output only and
+  isn't in the state hash.
+- **Assets**: `compose.toml` `[[file]]` copies the chosen pack sounds and
+  music into `assets/src/audio/` (committed, ~6.6 MB). The manifest lists
+  `[[sound]]` (≤32) and `[[music]]`.
+- **Desktop**: macroquad audio, files embedded with `include_bytes!` (works
+  in the browser too; the wasm grows to ~7.6 MB). Decoding happens in background
+  coroutines: in a browser it's asynchronous and may never finish without an audio
+  device, and blocking startup on it gave a black page. Volume: `-`/`=` for music
+  and `[`/`]` for effects, in quarter steps, with a short on-screen read-out. Muted in
+  automation (`ISLET_SCREENSHOT`, `ISLET_MUTE`).
+- **Linking without installs**: macroquad's Linux audio links `-lasound`, which
+  needs the ALSA *dev* package. `platforms/desktop/build.rs` instead symlinks
+  `libasound.so` to the system's `libasound.so.2` inside `target/` (no system
+  changes; skipped if the dev package exists, as on CI). For the browser,
+  `.cargo/config.toml` passes `--allow-undefined` to the wasm linker because
+  quad-snd's JS functions are plain externs supplied by `mq_js_bundle.js`.
+- **GBA**: agb's software mixer at 10,512 Hz (cheapest). The pack has no
+  tracker (`.xm`) files, so instead of silence assetc decodes the Ogg music
+  (via `lewton`), mixes it to mono, resamples to 10,512 Hz and stores it as signed 8-bit
+  looping samples (capped at 60 s each). Effects are converted the same way.
+  Total ROM is about 2.0 MB. Music plays at half volume to leave headroom for
+  effects. Worst frame including mixing: 211 of 228 scanlines (opening the
+  pause menu in the dungeon), so the mixer is fed every frame (no stutter).
+- mGBA is started with `-C mute=1` by the automated GBA checks.

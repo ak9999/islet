@@ -151,3 +151,15 @@ Fixed-point maths (`Fx`), button input (`Buttons`), `FrameView`, and a player bo
 - **Inside:** 10 rooms with small keys and locked doors (walk into a locked door to use a key), chests, a crate to push onto a floor switch, pits to fall into, rooms whose doors slam shut until you beat every enemy, a giant frog mini-boss, the **grapple** (put it on a button in the menu, then fire it at a brazier to pull yourself across pits), a cyclops boss, a heart container, and stairs back outside.
 - **Proven completable:** a test bot plays it from the entrance to the exit without dying (about 69 seconds), on PC and identically on the GBA. Watch it: `ISLET_REPLAY=crates/game-core/tests/replays/m7_dungeon.replay cargo xtask run`.
 - **GBA:** the 64×64 bosses render correctly, and the busiest frame (opening the menu) still fits within a single frame.
+
+---
+
+# Milestone 8 report: audio
+
+**Status: done (please give it a listen).**
+
+- **Music:** a calm village theme outside and in the house, a dungeon theme in the ruin, a fight theme during the boss, and the village theme on the title screen.
+- **Sound effects:** sword swings and hits, getting hurt, defeating enemies, picking up hearts and gems, chests and item fanfares, doors and shutters, the floor switch's "secret" jingle, a typewriter blip for dialogue, menu sounds, falling, pushing blocks, the grapple, and game over.
+- **Volume (desktop and browser):** `-` / `=` turn the music down/up and `[` / `]` the sound effects; a small bar shows the level.
+- **GBA:** the pack has no tracker music, so the music tracks are converted into compact 8-bit samples. Expect a lo-fi, retro sound; effects play through the GBA's mixer.
+- **No installs:** Linux audio normally needs a system development package (ALSA). The build instead points to the audio library that's already on your system, inside the project's own build folder.

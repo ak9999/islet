@@ -1,3 +1,10 @@
 [alias]
 # `cargo xtask <cmd>` runs our build-helper program (see xtask/src/main.rs).
 xtask = "run --quiet --package xtask --"
+
+# macroquad's audio crate (quad-snd) declares its browser functions as plain
+# `extern "C"` symbols; they are provided by mq_js_bundle.js at load time.
+# Newer Rust no longer lets the wasm linker leave such symbols undefined by
+# default, so allow it for the browser build (see docs/DECISIONS.md D-030).
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "link-arg=--allow-undefined"]

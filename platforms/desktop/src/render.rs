@@ -91,6 +91,17 @@ impl Renderer {
         }
     }
 
+    /// Desktop-only text (the volume read-out) in the game's font, at UI
+    /// cell (x, y).
+    pub fn draw_text(&self, x: i32, y: i32, text: &str) {
+        for (i, c) in (0i32..).zip(text.bytes()) {
+            let id = usize::from(game_data::ui::FONT) + usize::from(c.clamp(32, 126) - 32);
+            if let Some(&r) = atlas::UI_RECTS.get(id) {
+                self.blit(r, (x + i) * 8, y * 8, false);
+            }
+        }
+    }
+
     fn draw_sprite(&self, s: &SpriteCmd) {
         let (x, y) = (i32::from(s.x), i32::from(s.y));
         let rect_index = atlas::SPRITE_FIRST_FRAME

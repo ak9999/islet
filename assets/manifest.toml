@@ -309,6 +309,98 @@ tiles = [
     { name = "GRAPPLE_ICON", count = 4 },
 ]
 
+
+# ------------------------------------------------------------------- audio
+# Sound effects (ids in this order; at most 32) and music (ids from 1).
+
+[[sound]]
+name = "SWORD"
+file = "src/audio/sword.wav"
+
+[[sound]]
+name = "HIT"
+file = "src/audio/hit.wav"
+
+[[sound]]
+name = "HURT"
+file = "src/audio/hurt.wav"
+
+[[sound]]
+name = "DEFEAT"
+file = "src/audio/defeat.wav"
+
+[[sound]]
+name = "PICKUP"
+file = "src/audio/pickup.wav"
+
+[[sound]]
+name = "HEAL"
+file = "src/audio/heal.wav"
+
+[[sound]]
+name = "CHEST"
+file = "src/audio/chest.wav"
+
+[[sound]]
+name = "ITEM"
+file = "src/audio/item.wav"
+
+[[sound]]
+name = "SECRET"
+file = "src/audio/secret.wav"
+
+[[sound]]
+name = "DOOR"
+file = "src/audio/door.wav"
+
+[[sound]]
+name = "TEXT"
+file = "src/audio/text.wav"
+
+[[sound]]
+name = "MENU_MOVE"
+file = "src/audio/menu_move.wav"
+
+[[sound]]
+name = "MENU_OK"
+file = "src/audio/menu_ok.wav"
+
+[[sound]]
+name = "MENU_OPEN"
+file = "src/audio/menu_open.wav"
+
+[[sound]]
+name = "FALL"
+file = "src/audio/fall.wav"
+
+[[sound]]
+name = "BLOCK"
+file = "src/audio/block.wav"
+
+[[sound]]
+name = "HOOK"
+file = "src/audio/hook.wav"
+
+[[sound]]
+name = "GAME_OVER"
+file = "src/audio/game_over.wav"
+
+[[sound]]
+name = "SHOOT"
+file = "src/audio/shoot.wav"
+
+[[music]]
+name = "VILLAGE"
+file = "src/audio/music_village.ogg"
+
+[[music]]
+name = "DUNGEON"
+file = "src/audio/music_dungeon.ogg"
+
+[[music]]
+name = "BOSS"
+file = "src/audio/music_boss.ogg"
+
 # -------------------------------------------------------------------- maps
 # Tiled maps (assets/maps/*.tmj). Ids are assigned in this order.
 
@@ -316,10 +408,12 @@ tiles = [
 [[map]]
 name = "OVERWORLD"
 file = "maps/overworld.tmj"
+music = "VILLAGE"
 
 [[map]]
 name = "HOUSE"
 file = "maps/house.tmj"
+music = "VILLAGE"
 
 [[map]]
 name = "TESTROOM"
@@ -332,3 +426,4 @@ file = "maps/arena.tmj"
 [[map]]
 name = "DUNGEON"
 file = "maps/dungeon.tmj"
+music = "DUNGEON"

@@ -271,3 +271,30 @@
 - Two bugs found by looking at screenshots: a stray panel square inside the
   sword sprite (from M6's icon change) and a boss that was invisible half
   the time (its hurt flicker). Both fixed.
+
+## M8 — Audio (2026-11-17)
+
+**Done**
+- Music per area (village/overworld, dungeon, boss), title and game-over handling.
+- Sound effects: sword, hit, hurt, defeat, pickup, heal, chest, item fanfare,
+  secret (switch), door/shutter, text blip, menu open/move/confirm, fall,
+  block, grapple, enemy shots, game over.
+- Desktop: macroquad audio with background loading; volume settings (music
+  and effects separately, on-screen read-out). Browser and Windows builds
+  include audio.
+- GBA: agb mixer with converted 8-bit sound effects and streamed-sample music.
+- assetc: WAV and Ogg decoding, mixing to mono, resampling, 8-bit conversion,
+  `[[sound]]`/`[[music]]`, per-map music, and `[[file]]` copies in compose.
+
+**Verified**
+- `cargo xtask check` passes (with a new audio-events unit test). All 5 golden
+  replays still match on the GBA (audio doesn't change the simulation).
+- Native desktop, Windows (Wine) and browser (headless Chrome) builds start and
+  run with audio compiled in. The GBA demo with the mixer running has no frame
+  over budget (worst 211 of 228 scanlines), so the mixer runs every frame.
+
+**Deferred / open**
+- **Listening test by a human:** sound quality, mix balance and the absence
+  of audible stutter can't be judged automatically. GBA music is low-fi
+  (10.5 kHz, 8-bit) by design.
+- Volume settings aren't saved yet (M10 settings).

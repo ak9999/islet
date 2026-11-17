@@ -1213,3 +1213,94 @@ layers = ["hearts px 64 0 16 16"]
 [[image.cell]]
 pos = [2, 0]
 layers = ["hook px 4 4 16 16"]
+
+# -------------------------------------------------------------------- audio
+# Copied unchanged from the pack.
+
+[[file]]
+out = "src/audio/sword.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Magic & Skill/Fx.wav"
+
+[[file]]
+out = "src/audio/hit.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Hit & Impact/Hit2.wav"
+
+[[file]]
+out = "src/audio/hurt.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Hit & Impact/Impact3.wav"
+
+[[file]]
+out = "src/audio/defeat.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Hit & Impact/Hit5.wav"
+
+[[file]]
+out = "src/audio/pickup.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Bonus/Coin.wav"
+
+[[file]]
+out = "src/audio/heal.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Magic & Skill/Heal.wav"
+
+[[file]]
+out = "src/audio/chest.wav"
+from = "vendor/ninja_adventure/Audio/Jingles/Success1.wav"
+
+[[file]]
+out = "src/audio/item.wav"
+from = "vendor/ninja_adventure/Audio/Jingles/LevelUp1.wav"
+
+[[file]]
+out = "src/audio/secret.wav"
+from = "vendor/ninja_adventure/Audio/Jingles/Secret1.wav"
+
+[[file]]
+out = "src/audio/door.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Hit & Impact/Impact.wav"
+
+[[file]]
+out = "src/audio/text.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Menu/Move3.wav"
+
+[[file]]
+out = "src/audio/menu_move.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Menu/Move1.wav"
+
+[[file]]
+out = "src/audio/menu_ok.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Menu/Accept.wav"
+
+[[file]]
+out = "src/audio/menu_open.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Menu/Menu5.wav"
+
+[[file]]
+out = "src/audio/fall.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Jump & Bounce/Jump3.wav"
+
+[[file]]
+out = "src/audio/block.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Hit & Impact/Impact2.wav"
+
+[[file]]
+out = "src/audio/hook.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Jump & Bounce/Bounce2.wav"
+
+[[file]]
+out = "src/audio/game_over.wav"
+from = "vendor/ninja_adventure/Audio/Jingles/GameOver.wav"
+
+[[file]]
+out = "src/audio/shoot.wav"
+from = "vendor/ninja_adventure/Audio/Sounds/Elemental/Fireball.wav"
+
+[[file]]
+out = "src/audio/music_village.ogg"
+from = "vendor/ninja_adventure/Audio/Musics/33 - Calm Village.ogg"
+
+[[file]]
+out = "src/audio/music_dungeon.ogg"
+from = "vendor/ninja_adventure/Audio/Musics/21 - Dungeon.ogg"
+
+[[file]]
+out = "src/audio/music_boss.ogg"
+from = "vendor/ninja_adventure/Audio/Musics/17 - Fight.ogg"

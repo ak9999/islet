@@ -78,7 +78,12 @@ fn build(check_only: bool) -> Result<(), Vec<String>> {
 fn run_compose() -> Result<(), Vec<String>> {
     let assets = Path::new("assets");
     let c: Compose = read_toml(&assets.join("compose.toml")).map_err(|e| vec![e])?;
-    let out = compose::compose(&c, &DirSource { assets: assets.into() })?;
+    let mut out = compose::compose(&c, &DirSource { assets: assets.into() })?;
+    for f in &c.file {
+        let bytes = std::fs::read(assets.join(&f.from))
+            .map_err(|e| vec![format!("{}: {e}", assets.join(&f.from).display())])?;
+        out.insert(f.out.clone(), bytes);
+    }
     for (rel, bytes) in out {
         let path = assets.join(&rel);
         if let Some(dir) = path.parent() {

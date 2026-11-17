@@ -212,7 +212,7 @@ def main():
     wait = float(args[args.index("--wait") + 1]) if "--wait" in args else 3.0
     scale = int(args[args.index("--scale") + 1]) if "--scale" in args else 2
 
-    cmd = mgba_command(rom) + ["-g", "-C", "logToStdout=1", "-C", "logLevel.gba.debug=127", rom]
+    cmd = mgba_command(rom) + ["-g", "-C", "mute=1", "-C", "logToStdout=1", "-C", "logLevel.gba.debug=127", rom]
     # Own process group: the Flatpak wrapper starts mgba-qt as a child, and
     # both must be stopped afterwards or the next run finds port 2345 taken.
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,

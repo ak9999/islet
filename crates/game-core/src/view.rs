@@ -83,6 +83,23 @@ pub struct FrameView<'a> {
     pub ui: &'a [u8; crate::ui::UI_CELLS],
 }
 
+/// Sounds to start this frame and the music that should be playing.
+/// Returned by `Game::drain_audio`.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+pub struct AudioEvents {
+    /// Bit `n` set = play sound effect `n` (`game_data::audio::sfx::*`).
+    pub sfx: u32,
+    /// Track that should be playing (`game_data::audio::music::*`, 0 = none).
+    pub music: u8,
+}
+
+impl AudioEvents {
+    /// The sound effect ids to start.
+    pub fn sounds(&self) -> impl Iterator<Item = u8> + '_ {
+        (0..32u8).filter(|i| self.sfx & (1 << i) != 0)
+    }
+}
+
 /// A fixed-capacity sprite list (no heap).
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct SpriteList {

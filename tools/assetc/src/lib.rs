@@ -1,6 +1,7 @@
 //! Asset pipeline library (PLAN.md §5.2). `main.rs` is a thin command-line
 //! wrapper; keeping the logic in a library lets tests call it directly.
 
+pub mod audio;
 pub mod compose;
 pub mod gba;
 pub mod gba_out;
@@ -26,6 +27,11 @@ impl generate::ImageSource for DirSource {
     fn load_text(&self, rel: &str) -> Result<String, String> {
         let path = self.assets.join(rel);
         std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    fn load_bytes(&self, rel: &str) -> Result<Vec<u8>, String> {
+        let path = self.assets.join(rel);
+        std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
     }
 }
 

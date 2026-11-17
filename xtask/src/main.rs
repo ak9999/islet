@@ -295,6 +295,8 @@ fn gba_replay() -> Result {
     let rom = build_rom(&["replay-check"], Path::new("target/gba-replay-check.gba"))?;
     step("running the replays in mGBA (window opens briefly)")?;
     let mut cmd = mgba_command()?;
+    // Silent: this is a check, not a play session.
+    cmd.args(["-C", "mute=1"]);
     cmd.arg(&rom).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null());
     let mut child = cmd.spawn().map_err(|e| format!("could not start mGBA: {e}"))?;
     let stdout = child.stdout.take().ok_or("no stdout from mGBA")?;

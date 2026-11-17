@@ -15,6 +15,10 @@
 #[rustfmt::skip]
 #[path = "generated/atlas.rs"]
 mod atlas;
+#[rustfmt::skip]
+#[path = "generated/audio.rs"]
+mod audio_data;
+mod audio;
 mod automation;
 mod keyboard;
 mod render;
@@ -70,6 +74,14 @@ async fn main() {
 
     let renderer = render::Renderer::new();
     let mut auto = Automation::from_env();
+    // No sound in automated runs (screenshots, CI, Wine) or with ISLET_MUTE.
+    #[cfg(not(target_arch = "wasm32"))]
+    let muted = auto.screenshot.is_some() || std::env::var_os("ISLET_MUTE").is_some();
+    #[cfg(target_arch = "wasm32")]
+    let muted = false;
+    let mut audio = audio::Audio::new(muted);
+    // Volume read-out: text and how many more frames to show it.
+    let mut overlay: (String, u32) = (String::new(), 0);
     // Seed from the clock. Only the frontend may read time; core stays pure.
     let clock_seed = (macroquad::miniquad::date::now() * 1000.0) as u64 as u32;
     let mut game = auto.make_game(clock_seed);
@@ -104,6 +116,32 @@ async fn main() {
             accumulator = 0.0;
         }
 
+        audio.play(game.drain_audio());
+
+        // Volume settings: -/= music, [/] sound effects.
+        let step =
+            |v: u8, up: bool| if up { (v + 1).min(audio::MAX_STEP) } else { v.saturating_sub(1) };
+        for (key, music, up) in [
+            (KeyCode::Minus, true, false),
+            (KeyCode::Equal, true, true),
+            (KeyCode::LeftBracket, false, false),
+            (KeyCode::RightBracket, false, true),
+        ] {
+            if is_key_pressed(key) {
+                let (name, v) = if music {
+                    audio.music_step = step(audio.music_step, up);
+                    audio.apply_music_volume();
+                    ("MUSIC", audio.music_step)
+                } else {
+                    audio.sfx_step = step(audio.sfx_step, up);
+                    ("SOUND", audio.sfx_step)
+                };
+                let bar: String =
+                    (0..audio::MAX_STEP).map(|i| if i < v { '#' } else { '-' }).collect();
+                overlay = (format!("{name} [{bar}]"), 90);
+            }
+        }
+
         if is_key_pressed(KeyCode::F1) {
             debug = !debug;
         }
@@ -111,6 +149,10 @@ async fn main() {
         // --- draw the logical 240×160 screen into the render target.
         set_camera(&camera);
         renderer.draw(&game.frame(), debug);
+        if overlay.1 > 0 {
+            overlay.1 -= 1;
+            renderer.draw_text(30 - overlay.0.len() as i32 - 1, 2, &overlay.0);
+        }
 
         // --- scale it onto the real window with letterboxing.
         set_default_camera();

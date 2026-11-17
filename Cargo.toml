@@ -27,8 +27,8 @@ publish = false
 [workspace.dependencies]
 game-core = { path = "crates/game-core" }
 game-data = { path = "crates/game-data" }
-# Audio is disabled until M8 (see docs/DECISIONS.md, D-004).
-macroquad = { version = "=0.4.16", default-features = false }
+# Audio on since M8; on Linux see platforms/desktop/build.rs (D-030).
+macroquad = { version = "=0.4.16", default-features = false, features = ["audio"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

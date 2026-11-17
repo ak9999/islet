@@ -8,7 +8,7 @@
 
 pub mod generated;
 
-pub use generated::{maps, sprites, text, tiles, ui};
+pub use generated::{audio, maps, sprites, text, tiles, ui};
 
 /// `tiles::FLAGS` bit: the tile blocks movement.
 pub const TILE_SOLID: u8 = 1 << 0;

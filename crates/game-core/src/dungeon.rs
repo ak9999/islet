@@ -142,6 +142,9 @@ impl Game {
             pressed |= on;
             let want = if on { tiles::SWITCH_DOWN } else { tiles::SWITCH };
             if self.room.tile(cell.0, cell.1).0 != want {
+                if on {
+                    self.sfx(game_data::audio::sfx::SECRET);
+                }
                 // Keep the block's solidity on the cell.
                 let solid = self.room.flags_at(cell.0, cell.1).0 & TILE_SOLID;
                 self.room.set(cell.0, cell.1, TileId(want), TileFlags(solid));
@@ -173,6 +176,7 @@ impl Game {
             let want = if closed { tiles::SHUTTER } else { tiles::D_FLOOR };
             if self.room.tile(x, y).0 != want {
                 self.set_cell((x, y), want);
+                self.sfx(game_data::audio::sfx::DOOR);
             }
         }
     }
@@ -219,6 +223,7 @@ impl Game {
                         self.keys -= 1;
                         self.set_flag(d.b);
                         self.set_cell(cell, tiles::D_FLOOR);
+                        self.sfx(game_data::audio::sfx::DOOR);
                         self.push_ticks = 0;
                     } else if self.keys == 0 && self.push_ticks >= LOCKED_HINT_TICKS {
                         self.push_ticks = 0;
@@ -241,6 +246,7 @@ impl Game {
         let (x, y, w, h) = self.player.hitbox();
         let (cx, cy) = (x + (w >> 1), y + (h >> 1));
         if self.room.flags_at(cx >> 4, cy >> 4).0 & TILE_PIT != 0 {
+            self.sfx(game_data::audio::sfx::FALL);
             return Some(Mode::Falling { t: 0 });
         }
         None
@@ -267,6 +273,7 @@ impl Game {
         self.room.set(bx, by, self.room.tile(bx, by), TileFlags(rom));
         let b = &mut self.entities.slots[i];
         (b.state, b.timer, b.dir) = (1, 16, dir);
+        self.sfx(game_data::audio::sfx::BLOCK);
     }
 
     /// Falling into a pit: then back to where the player entered the room,
@@ -317,6 +324,11 @@ impl Game {
         };
         // ITEM frames: 0 key, 1 heart container, 2 grapple; 3 = gem (PICKUP).
         self.show_item = frame + 1;
+        let jingle = match t.a {
+            things::contents::GRAPPLE | things::contents::HEART => game_data::audio::sfx::ITEM,
+            _ => game_data::audio::sfx::CHEST,
+        };
+        self.sfx(jingle);
         Mode::Dialogue(Dialogue::new(msg))
     }
 
