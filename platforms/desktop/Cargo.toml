@@ -17,3 +17,8 @@ macroquad.workspace = true
 
 [lints]
 workspace = true
+
+# Gamepads on Windows and macOS (Linux uses a small joydev reader, see
+# src/gamepad.rs; the browser uses the Gamepad API through web/gamepad.js).
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+gilrs = { version = "0.11", default-features = false, features = ["wgi"] }

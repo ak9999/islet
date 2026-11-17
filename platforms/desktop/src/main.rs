@@ -20,13 +20,17 @@ mod atlas;
 mod audio_data;
 mod audio;
 mod automation;
+mod gamepad;
 mod keyboard;
+mod options;
 mod render;
+mod settings;
 mod storage;
 
 use automation::Automation;
-use game_core::{SCREEN_H, SCREEN_W, TICKS_PER_SECOND};
+use game_core::{Mode, SCREEN_H, SCREEN_W, TICKS_PER_SECOND};
 use macroquad::prelude::*;
+use settings::Settings;
 
 const DEFAULT_SCALE: i32 = 4;
 /// Never simulate more than this many ticks per displayed frame. Prevents a
@@ -60,6 +64,15 @@ fn logical_camera(w: f32, h: f32, target: RenderTarget) -> Camera2D {
     }
 }
 
+/// Apply the window scale and fullscreen settings.
+fn apply_window(s: &Settings) {
+    set_fullscreen(s.fullscreen);
+    if !s.fullscreen && s.scale > 0 {
+        let k = f32::from(s.scale);
+        request_new_screen_size(f32::from(SCREEN_W) * k, f32::from(SCREEN_H) * k);
+    }
+}
+
 // `#[macroquad::main]` turns this `async fn` into the program entry point and
 // runs it inside macroquad's event loop. `next_frame().await` hands control
 // back to the window system once per displayed frame (essential in browsers,
@@ -81,6 +94,22 @@ async fn main() {
     #[cfg(target_arch = "wasm32")]
     let muted = false;
     let mut audio = audio::Audio::new(muted);
+    // Automated runs use the default settings and never store them, so a
+    // player's settings can't change test results (unless ISLET_SAVE points
+    // them at a test folder).
+    // (In the browser there are no automated runs and no environment.)
+    let automated = auto.is_active() && std::env::var_os("ISLET_SAVE").is_none();
+    let mut settings = if automated { Settings::default() } else { Settings::load() };
+    let mut options = options::Options::default();
+    #[cfg(not(target_arch = "wasm32"))]
+    if std::env::var_os("ISLET_OPTIONS").is_some() {
+        options.open(game_core::Buttons::NONE);
+    }
+    let mut pads = gamepad::Gamepads::new();
+    (audio.music_step, audio.sound_step) = (settings.music, settings.sound);
+    if settings.fullscreen || settings.scale > 0 {
+        apply_window(&settings);
+    }
     // Volume read-out: text and how many more frames to show it.
     let mut overlay: (String, u32) = (String::new(), 0);
     // Seed from the clock. Only the frontend may read time; core stays pure.
@@ -97,8 +126,31 @@ async fn main() {
 
     loop {
         // --- simulate at a fixed 60 Hz, independent of monitor refresh rate.
-        let live = keyboard::read();
+        let live = keyboard::read(&settings) | pads.read();
         accumulator += get_frame_time();
+        let mut settings_changed = false;
+
+        if options.open {
+            let c = options.update(&mut settings, live, get_last_key_pressed());
+            if c.window {
+                apply_window(&settings);
+            }
+            if c.volume {
+                (audio.music_step, audio.sound_step) = (settings.music, settings.sound);
+                audio.apply_music_volume();
+            }
+            settings_changed |= c.closed;
+            // The game is paused while the options are open.
+            accumulator = 0.0;
+        } else if is_key_pressed(KeyCode::F2) {
+            options.open(live);
+        }
+        if is_key_pressed(KeyCode::F11) {
+            settings.fullscreen = !settings.fullscreen;
+            apply_window(&settings);
+            settings_changed = true;
+        }
+
         if let Some(n) = auto.fast_ticks(game.frame_count()) {
             for _ in 0..n {
                 game.tick(auto.next_input(live));
@@ -121,7 +173,7 @@ async fn main() {
         if game.take_save_request() {
             let mut bytes = [0u8; game_core::save::SAVE_SIZE];
             game.save(&mut bytes);
-            storage::write(&bytes);
+            storage::write(storage::Slot::Save, &bytes);
         }
 
         // Volume settings: -/= music, [/] sound effects.
@@ -135,13 +187,15 @@ async fn main() {
         ] {
             if is_key_pressed(key) {
                 let (name, v) = if music {
-                    audio.music_step = step(audio.music_step, up);
-                    audio.apply_music_volume();
-                    ("MUSIC", audio.music_step)
+                    settings.music = step(settings.music, up);
+                    ("MUSIC", settings.music)
                 } else {
-                    audio.sfx_step = step(audio.sfx_step, up);
-                    ("SOUND", audio.sfx_step)
+                    settings.sound = step(settings.sound, up);
+                    ("SOUND", settings.sound)
                 };
+                (audio.music_step, audio.sound_step) = (settings.music, settings.sound);
+                audio.apply_music_volume();
+                settings_changed = true;
                 let bar: String =
                     (0..audio::MAX_STEP).map(|i| if i < v { '#' } else { '-' }).collect();
                 overlay = (format!("{name} [{bar}]"), 90);
@@ -159,11 +213,24 @@ async fn main() {
             overlay.1 -= 1;
             renderer.draw_text(30 - overlay.0.len() as i32 - 1, 2, &overlay.0);
         }
+        if options.open {
+            options.draw(&renderer, &settings, pads.connected());
+        } else if matches!(game.mode(), Mode::Title { .. }) {
+            renderer.draw_text(0, 0, "F2: OPTIONS");
+        }
+        if settings_changed && !automated {
+            settings.store();
+        }
 
         // --- scale it onto the real window with letterboxing.
         set_default_camera();
         clear_background(BLACK);
-        let scale = ((screen_width() / w).min(screen_height() / h)).floor().max(1.0);
+        let fit = ((screen_width() / w).min(screen_height() / h)).floor().max(1.0);
+        let scale = if settings.scale == 0 || settings.fullscreen {
+            fit
+        } else {
+            f32::from(settings.scale).min(fit)
+        };
         let (dw, dh) = (w * scale, h * scale);
         let (dx, dy) =
             (((screen_width() - dw) / 2.0).floor(), ((screen_height() - dh) / 2.0).floor());
@@ -178,8 +245,9 @@ async fn main() {
         if is_quit_requested() {
             break;
         }
+        // Escape quits (unless it just closed the options screen).
         #[cfg(not(target_arch = "wasm32"))]
-        if is_key_pressed(KeyCode::Escape) {
+        if is_key_pressed(KeyCode::Escape) && !options.open && !settings_changed {
             break;
         }
 

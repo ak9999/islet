@@ -31,6 +31,9 @@ commands:
                    run the M3 tour (or M5 fight) on the GBA (in mGBA), freeze at
                    TICK and save the screen rebuilt from video memory
   dist             build every release artifact that can be made on Linux
+  smoke            test the dist/ artifacts as if on a fresh machine: unpack
+                   each into target/smoke/, run it with an empty home folder,
+                   check the screen (and a replay's state hash where possible)
 ";
 
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
@@ -62,6 +65,7 @@ fn main() -> ExitCode {
         "gba-replay" => gba_replay(),
         "gba-snapshot" => gba_snapshot(rest),
         "dist" => dist(),
+        "smoke" => smoke(),
         "help" | "-h" | "--help" => {
             print!("{HELP}");
             Ok(())
@@ -138,7 +142,7 @@ fn web(serve: bool) -> Result {
     let out = Path::new("dist/web");
     recreate_dir(out)?;
     copy(format!("target/{WASM_TARGET}/release/islet.wasm"), &out.join("islet.wasm"))?;
-    for f in ["index.html", "mq_js_bundle.js", "save.js"] {
+    for f in ["index.html", "mq_js_bundle.js", "save.js", "gamepad.js"] {
         copy(format!("platforms/desktop/web/{f}"), &out.join(f))?;
     }
     println!("web build written to {}", out.display());
@@ -175,11 +179,9 @@ fn windows(smoke_run: bool) -> Result {
     recreate_dir(stage)?;
     let exe = stage.join("islet.exe");
     copy(format!("target/{WINDOWS_TARGET}/release/islet.exe"), &exe)?;
-    copy("docs/CREDITS.md", &stage.join("CREDITS.md"))?;
+    player_docs(stage)?;
     let zip = Path::new("dist/islet-windows-x86_64.zip");
-    remove_file_if_exists(zip)?;
-    run(Command::new("python3").args(["-m", "zipfile", "-c"]).arg(zip).arg(stage))?;
-    println!("wrote {}", zip.display());
+    zip_dir(stage, zip)?;
 
     if smoke_run {
         step("smoke-running under Wine (screenshot after 10 frames)")?;
@@ -188,32 +190,42 @@ fn windows(smoke_run: bool) -> Result {
         remove_file_if_exists(&shot)?;
         let exe = fs::canonicalize(&exe).map_err(io_err(&exe))?;
         // Inside Wine, drive Z: is the Linux root directory.
-        let win_shot = format!("Z:{}", shot.display()).replace('/', "\\");
-        let mut cmd = if have("wine") {
-            let mut c = Command::new("wine");
-            c.env("ISLET_SCREENSHOT", &win_shot);
-            c
-        } else if have("flatpak") && run_quiet(Command::new("flatpak").args(["info", WINE_FLATPAK]))
-        {
-            let mut c = Command::new("flatpak");
-            c.args(["run", "--branch=stable-26.08"])
-                .arg(format!("--filesystem={}", dist.display()))
-                .arg(format!("--env=ISLET_SCREENSHOT={win_shot}"))
-                .arg(WINE_FLATPAK);
-            c
-        } else {
-            return Err(format!(
-                "Wine not found. Install it without root via \
-                 `flatpak install --user flathub {WINE_FLATPAK}//stable-26.08`"
-            ));
-        };
-        run(cmd.arg(&exe))?;
+        let win_shot = wine_path(&shot);
+        run(&mut wine_command(&exe, &dist, &[("ISLET_SCREENSHOT", &win_shot)])?)?;
         if !shot.is_file() {
             return Err(format!("the game ran but did not write {}", shot.display()));
         }
         println!("Wine run OK, screenshot: {}", shot.display());
     }
     Ok(())
+}
+
+/// A command that runs a Windows `exe` under Wine (native or Flatpak), with
+/// `dir` readable and writable and the given environment variables.
+fn wine_command(exe: &Path, dir: &Path, vars: &[(&str, &str)]) -> Result<Command> {
+    if have("wine") {
+        let mut c = Command::new("wine");
+        c.envs(vars.iter().copied()).arg(exe);
+        Ok(c)
+    } else if have("flatpak") && run_quiet(Command::new("flatpak").args(["info", WINE_FLATPAK])) {
+        let mut c = Command::new("flatpak");
+        c.args(["run", "--branch=stable-26.08"]).arg(format!("--filesystem={}", dir.display()));
+        for (k, v) in vars {
+            c.arg(format!("--env={k}={v}"));
+        }
+        c.arg(WINE_FLATPAK).arg(exe);
+        Ok(c)
+    } else {
+        Err(format!(
+            "Wine not found. Install it without root via \
+             `flatpak install --user flathub {WINE_FLATPAK}//stable-26.08`"
+        ))
+    }
+}
+
+/// A Linux path as Wine shows it (drive Z: is the Linux root directory).
+fn wine_path(p: &Path) -> String {
+    format!("Z:{}", p.display()).replace('/', "\\")
 }
 
 /// Builds the release ROM into dist/islet.gba and returns its path.
@@ -388,7 +400,7 @@ fn dist() -> Result {
     let stage = Path::new("dist/linux/islet");
     recreate_dir(stage)?;
     copy("target/release/islet", &stage.join("islet"))?;
-    copy("docs/CREDITS.md", &stage.join("CREDITS.md"))?;
+    player_docs(stage)?;
     run(Command::new("tar").args([
         "-C",
         "dist/linux",
@@ -397,11 +409,282 @@ fn dist() -> Result {
         "islet",
     ]))?;
 
+    // The web zip has index.html at its root, ready to upload to any static
+    // host (e.g. itch.io's HTML5 games).
     web(false)?;
+    player_docs(Path::new("dist/web"))?;
+    zip_dir(Path::new("dist/web"), Path::new("dist/islet-web.zip"))?;
+
     windows(false)?;
-    gba()?;
+
+    let rom = gba()?;
+    let stage = Path::new("dist/gba/islet");
+    recreate_dir(stage)?;
+    copy(rom, &stage.join("islet.gba"))?;
+    player_docs(stage)?;
+    zip_dir(stage, Path::new("dist/islet-gba.zip"))?;
+
     println!("\nartifacts are in dist/ (macOS builds come from CI)");
     Ok(())
+}
+
+/// The player-facing README and the credits, copied next to a build.
+fn player_docs(dir: &Path) -> Result {
+    copy("docs/PLAYING.md", &dir.join("README.md"))?;
+    copy("docs/CREDITS.md", &dir.join("CREDITS.md"))
+}
+
+/// Zip a folder's *contents* (so they sit at the zip's root).
+fn zip_dir(dir: &Path, zip: &Path) -> Result {
+    remove_file_if_exists(zip)?;
+    let zip_abs = env::current_dir().map_err(|e| e.to_string())?.join(zip);
+    let entries: Vec<String> = fs::read_dir(dir)
+        .map_err(io_err(dir))?
+        .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
+        .collect();
+    run(Command::new("python3")
+        .current_dir(dir)
+        .args(["-m", "zipfile", "-c"])
+        .arg(&zip_abs)
+        .args(&entries))?;
+    println!("wrote {}", zip.display());
+    Ok(())
+}
+
+// ------------------------------------------------------------------- smoke
+
+/// Unpack and run every artifact in dist/ "as on a fresh machine": a clean
+/// folder, an empty home directory (no saves, no settings) and only the
+/// environment a desktop session has. Run `cargo xtask dist` first.
+fn smoke() -> Result {
+    let root = env::current_dir().map_err(|e| e.to_string())?.join("target/smoke");
+    recreate_dir(&root)?;
+    let replay = "crates/game-core/tests/replays/m3_tour.replay";
+    copy(replay, &root.join("tour.replay"))?;
+    let hash = replay_hash(replay)?;
+
+    // Every artifact is tried even if an earlier one fails.
+    let results = [
+        ("linux", smoke_linux(&root, &hash)),
+        ("windows", smoke_windows(&root, &hash)),
+        ("web", smoke_web(&root)),
+        ("gba", smoke_gba(&root)),
+    ];
+
+    println!("\n==> smoke test results");
+    let mut failed = false;
+    for (name, r) in &results {
+        match r {
+            Ok(msg) => println!("  {name:8} OK    {msg}"),
+            Err(e) => {
+                failed = true;
+                println!("  {name:8} FAIL  {e}");
+            }
+        }
+    }
+    if failed { Err("some artifacts failed".into()) } else { Ok(()) }
+}
+
+fn replay_hash(path: &str) -> Result<String> {
+    let text = fs::read_to_string(path).map_err(io_err(path))?;
+    text.lines()
+        .find_map(|l| l.strip_prefix("#! hash "))
+        .map(|h| h.trim().to_owned())
+        .ok_or_else(|| format!("{path} has no `#! hash` line"))
+}
+
+/// Unpack `archive` (.zip or .tar.gz) into `dir`.
+fn unpack(archive: &str, dir: &Path) -> Result {
+    if !Path::new(archive).is_file() {
+        return Err(format!("{archive} is missing: run `cargo xtask dist` first"));
+    }
+    recreate_dir(dir)?;
+    if archive.ends_with(".zip") {
+        run(Command::new("python3").args(["-m", "zipfile", "-e", archive]).arg(dir))
+    } else {
+        run(Command::new("tar").args(["-xzf", archive, "-C"]).arg(dir))
+    }
+}
+
+fn expect_files(dir: &Path, names: &[&str]) -> Result {
+    for n in names {
+        if !dir.join(n).is_file() {
+            return Err(format!("{} is missing from the archive", dir.join(n).display()));
+        }
+    }
+    Ok(())
+}
+
+/// A command with only the variables a desktop session provides, and an
+/// empty home folder.
+fn fresh_command(program: &Path, home: &Path) -> Command {
+    let mut c = Command::new(program);
+    c.env_clear().env("HOME", home);
+    for var in ["PATH", "DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "XAUTHORITY", "LANG"] {
+        if let Some(v) = env::var_os(var) {
+            c.env(var, v);
+        }
+    }
+    c
+}
+
+/// Run `cmd`, returning its standard output.
+fn output(cmd: &mut Command) -> Result<String> {
+    let shown = describe(cmd);
+    println!("$ {shown}");
+    let out = cmd.output().map_err(|e| format!("could not start `{shown}`: {e}"))?;
+    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+    if out.status.success() {
+        Ok(stdout)
+    } else {
+        Err(format!(
+            "`{shown}` exited with {}:\n{stdout}{}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr)
+        ))
+    }
+}
+
+/// Check a screenshot shows a picture (not a blank or black window).
+fn check_png(png: &Path) -> Result<String> {
+    let out = output(Command::new("python3").args(["-I", "tools/png_check.py"]).arg(png))?;
+    Ok(out.trim().to_owned())
+}
+
+fn check_hash(stdout: &str, hash: &str) -> Result {
+    if stdout.contains(&format!("state hash {hash}")) {
+        Ok(())
+    } else {
+        Err(format!("replay hash is not {hash}; the game printed:\n{stdout}"))
+    }
+}
+
+fn smoke_linux(root: &Path, hash: &str) -> Result<String> {
+    step("smoke: Linux tarball")?;
+    let dir = root.join("linux");
+    unpack("dist/islet-linux-x86_64.tar.gz", &dir)?;
+    let game = dir.join("islet");
+    expect_files(&game, &["islet", "README.md", "CREDITS.md"])?;
+    let home = root.join("linux-home");
+    recreate_dir(&home)?;
+    let exe = game.join("islet");
+    let shot = root.join("linux.png");
+    output(
+        fresh_command(&exe, &home)
+            .env("ISLET_SCREENSHOT", &shot)
+            .env("ISLET_SCREENSHOT_TICK", "90"),
+    )?;
+    let png = check_png(&shot)?;
+    let replay_shot = root.join("linux-replay.png");
+    let out = output(
+        fresh_command(&exe, &home)
+            .env("ISLET_REPLAY", root.join("tour.replay"))
+            .env("ISLET_FAST", "1")
+            .env("ISLET_SCREENSHOT", &replay_shot),
+    )?;
+    check_hash(&out, hash)?;
+    Ok(format!("title screen {png}; tour replay hash {hash}"))
+}
+
+fn smoke_windows(root: &Path, hash: &str) -> Result<String> {
+    step("smoke: Windows zip (under Wine)")?;
+    let dir = root.join("windows");
+    unpack("dist/islet-windows-x86_64.zip", &dir)?;
+    expect_files(&dir, &["islet.exe", "README.md", "CREDITS.md"])?;
+    let exe = dir.join("islet.exe");
+    let shot = root.join("windows.png");
+    let win_shot = wine_path(&shot);
+    output(&mut wine_command(
+        &exe,
+        root,
+        &[("ISLET_SCREENSHOT", &win_shot), ("ISLET_SCREENSHOT_TICK", "90")],
+    )?)?;
+    let png = check_png(&shot)?;
+    let replay = wine_path(&root.join("tour.replay"));
+    let replay_shot = wine_path(&root.join("windows-replay.png"));
+    let out = output(&mut wine_command(
+        &exe,
+        root,
+        &[("ISLET_REPLAY", &replay), ("ISLET_FAST", "1"), ("ISLET_SCREENSHOT", &replay_shot)],
+    )?)?;
+    check_hash(&out, hash)?;
+    Ok(format!("title screen {png}; tour replay hash {hash}"))
+}
+
+fn smoke_web(root: &Path) -> Result<String> {
+    step("smoke: web zip (served locally, headless Chrome)")?;
+    let dir = root.join("web");
+    unpack("dist/islet-web.zip", &dir)?;
+    expect_files(&dir, &["index.html", "islet.wasm", "mq_js_bundle.js", "save.js", "gamepad.js"])?;
+    let port = "8765";
+    let mut server = Command::new("python3")
+        .args(["-m", "http.server", "-b", "127.0.0.1", "-d"])
+        .arg(&dir)
+        .arg(port)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| format!("could not start a web server: {e}"))?;
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    let shot = root.join("web.png");
+    let result = chrome_command(root).and_then(|mut c| {
+        output(
+            c.arg(format!("--screenshot={}", shot.display()))
+                .arg(format!("http://127.0.0.1:{port}/index.html")),
+        )
+    });
+    let _ = server.kill();
+    let _ = server.wait();
+    result?;
+    Ok(format!("page {}", check_png(&shot)?))
+}
+
+/// Headless Chrome/Chromium (native or Flatpak) with a fresh profile.
+fn chrome_command(root: &Path) -> Result<Command> {
+    let profile = root.join("chrome-profile");
+    recreate_dir(&profile)?;
+    let mut c = if let Some(b) =
+        ["chromium", "chromium-browser", "google-chrome"].into_iter().find(|b| have(b))
+    {
+        Command::new(b)
+    } else if have("flatpak")
+        && run_quiet(Command::new("flatpak").args(["info", "com.google.Chrome"]))
+    {
+        let mut c = Command::new("flatpak");
+        c.args(["run", &format!("--filesystem={}", root.display()), "com.google.Chrome"]);
+        c
+    } else {
+        return Err("no Chrome/Chromium found for the web smoke test".into());
+    };
+    c.args([
+        "--headless=new",
+        "--disable-gpu-sandbox",
+        "--use-angle=swiftshader",
+        "--enable-unsafe-swiftshader",
+        "--virtual-time-budget=6000",
+        "--window-size=960,640",
+        "--no-first-run",
+    ])
+    .arg(format!("--user-data-dir={}", profile.display()));
+    Ok(c)
+}
+
+fn smoke_gba(root: &Path) -> Result<String> {
+    step("smoke: GBA zip (mGBA)")?;
+    let dir = root.join("gba");
+    unpack("dist/islet-gba.zip", &dir)?;
+    expect_files(&dir, &["islet.gba", "README.md", "CREDITS.md"])?;
+    let shot = root.join("gba.png");
+    output(
+        Command::new("python3")
+            .args(["-I", "tools/gba_snapshot.py"])
+            .arg(dir.join("islet.gba"))
+            .arg(&shot)
+            .args(["--wait", "4"]),
+    )?;
+    // The release ROM doesn't log its scroll position, so the snapshot tool
+    // can't place the playfield; the title's UI and sprites still show.
+    Ok(format!("title screen {} (UI and sprites; playfield not rebuilt)", check_png(&shot)?))
 }
 
 // ----------------------------------------------------------------- helpers

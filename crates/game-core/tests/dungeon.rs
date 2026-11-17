@@ -373,9 +373,11 @@ fn complete_the_ruin() {
     }
     assert_eq!(b.g.hud().max_health, max + 2, "one more heart");
 
-    // Stairs out (behind the shutter that opened with the boss).
+    // Stairs out (behind the shutter that opened with the boss). Leaving the
+    // ruin with the boss beaten rolls the credits once.
     b.go(g(2, 0, 7, 1), "stairs");
     b.settle();
+    assert!(b.g.flag(game_core::modes::CREDITS_FLAG), "the ending credits rolled");
     for _ in 0..40 {
         b.tick(Buttons::NONE);
     }

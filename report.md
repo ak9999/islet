@@ -174,3 +174,16 @@ Fixed-point maths (`Fx`), button input (`Buttons`), `FrameView`, and a player bo
 - **Continuing:** on the title screen, START continues from your last entrance with your items, hearts, gems, keys, opened chests and unlocked doors; SELECT starts a new game. If the save data is damaged, the title says so and starts a fresh game instead of crashing.
 - **Where it's stored:** desktop in your user data folder (`~/.local/share/islet/save.bin` on Linux), the browser in its local storage, the GBA in cartridge save memory (mGBA writes a `.sav` file next to the ROM).
 - **Checked on every platform:** saving in the dungeon and continuing in a new run was tested on desktop (separate runs), the browser (storage across page reloads) and the GBA (across emulator boots). Damaged data was rejected everywhere.
+
+---
+
+# Milestone 10 report: polish and release builds
+
+**Status: done, with two things only you can check (a real gamepad, and macOS).** This is the last milestone in the plan.
+
+- **Credits:** press B on the title screen, or finish the game (beat the cyclops and walk out of the ruin): the credits roll once.
+- **Options (computer and browser): press F2.** Window size (auto or 1×–6×), fullscreen (also F11), music and sound volume, and key rebinding: pick a button's row, press Enter, then press the new key. "Reset keys" restores the defaults. Your choices are saved next to your save (`~/.local/share/islet/settings.txt` on Linux, the browser's storage on the web).
+- **Gamepads:** plug in an Xbox-style controller. The d-pad or left stick moves, A is A, B (or X) is B, Start opens the menu, Back saves in the menu. On Linux the game reads the controller directly, so nothing extra is needed; Windows and macOS use the `gilrs` library (it was already in your local Rust cache, nothing was downloaded); the browser uses its built-in gamepad support. I had no controller to test with. Your mouse shows up as a "joystick" on Linux, and the game correctly ignores it.
+- **Release builds:** `cargo xtask dist` makes four archives in `dist/`: `islet-linux-x86_64.tar.gz`, `islet-windows-x86_64.zip`, `islet-web.zip` (ready to upload to itch.io or GitHub Pages) and `islet-gba.zip`. Each comes with a short player guide (README.md) and the credits. The GitHub CI builds a macOS `islet.app` zip once the project is pushed.
+- **Tested as on a fresh machine:** `cargo xtask smoke` unpacks each archive into a clean folder and runs it with an empty home folder. The Linux and Windows (Wine) builds show the title and replay the island tour with exactly the same result as the tests. The web build loads in a headless browser, and the GBA ROM boots in mGBA.
+- **Not tested:** a physical gamepad, and macOS (CI hasn't run because there's no remote repository yet).

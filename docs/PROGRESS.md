@@ -326,3 +326,44 @@
 **Deferred / open**
 - One save slot. Volume settings aren't saved (M10 settings).
 - Not tried on a real GBA cartridge or flash cart (only mGBA).
+
+## M10 — Polish & release builds (2026-11-17)
+
+**Done**
+- Credits screen: from the title (B), and once at the end of the game (leaving
+  the ruin with its boss beaten; remembered with flag 255).
+- Desktop/browser settings: window scale (auto, 1×–6×), fullscreen (F11 or the
+  menu), music/sound volume, key rebinding. An options screen on F2 (drawn in the
+  game font; the game pauses while it's open). Stored in `settings.txt` next to the
+  save, or in `localStorage` in the browser.
+- Gamepads: Linux reads `/dev/input/js*` itself, Windows/macOS use `gilrs`, the
+  browser uses the Gamepad API (`web/gamepad.js`). One shared mapping.
+- Release artifacts (`cargo xtask dist`): Linux tarball, Windows zip, web zip
+  (index.html at the root, ready for itch.io / GitHub Pages), GBA zip; each with a
+  player README (`docs/PLAYING.md`) and the credits. CI assembles a macOS
+  `islet.app` (universal, ad-hoc signed) zip.
+- `cargo xtask smoke`: unpacks every artifact into `target/smoke/` and runs it
+  as on a fresh machine (empty home folder, only a desktop session's environment).
+
+**Verified**
+- `cargo xtask check` passes (87 tests, including new ones for the settings
+  file, key rebinding, the options screen's logic and joystick event decoding).
+  The dungeon bot now ends at the credits; all 5 golden replays match on the GBA.
+- `cargo xtask smoke`: Linux tarball and Windows zip (Wine) both show the title
+  and reproduce the M3 tour replay's state hash from the released binaries; the
+  web zip, served locally, renders in headless Chrome; the GBA ROM from the zip
+  boots in mGBA to the title.
+- A settings file with `scale = 2` opens a 480×320 window. The Windows build with
+  `gilrs` starts under Wine. The joystick reader ignores this machine's mouse
+  (it shows up as `/dev/input/js0` with 32 buttons and no axes).
+
+**Deferred / open**
+- **No real gamepad was available**: the Linux reader is tested with recorded
+  event bytes, gilrs and the browser path only by starting without a pad.
+- **macOS**: built and packaged only in CI, which hasn't run (no remote yet). The
+  CI step also tries to start the app; GitHub's runners may have no display.
+- The GBA smoke screenshot shows the title's UI and sprites but not the
+  playfield (the release ROM doesn't log its scroll for the snapshot tool).
+- No AppImage (optional in the plan).
+- Pressing keys in the options screen was tested through its logic (unit tests)
+  and screenshots, not by typing into a real window.

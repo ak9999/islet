@@ -25,7 +25,7 @@ pub mod fx;
 pub mod hash;
 pub mod input;
 pub mod items;
-mod modes;
+pub mod modes;
 pub mod player;
 pub mod replay;
 pub mod rng;
@@ -152,6 +152,13 @@ pub enum Mode {
     Falling {
         /// Ticks elapsed.
         t: u8,
+    },
+    /// The credits roll (from the title, or once after beating the boss).
+    Credits {
+        /// Ticks elapsed.
+        t: u16,
+        /// Go back to the title afterwards (else back to play).
+        from_title: bool,
     },
 }
 
@@ -345,7 +352,16 @@ impl Game {
                 self.enter_spawn(map, spawn);
                 // Autosave at every entrance (warps, continues, new games).
                 self.save_request = true;
-                Mode::FadeIn { t: 0 }
+                // Leaving the ruin with the boss beaten: the credits roll, once.
+                if self.map == maps::OVERWORLD
+                    && self.boss_beaten()
+                    && !self.flag(modes::CREDITS_FLAG)
+                {
+                    self.set_flag(modes::CREDITS_FLAG);
+                    Mode::Credits { t: 0, from_title: false }
+                } else {
+                    Mode::FadeIn { t: 0 }
+                }
             }
             Mode::FadeOut { t, map, spawn } => Mode::FadeOut { t: t + 1, map, spawn },
             Mode::FadeIn { t } if t + 1 >= FADE_TICKS => Mode::Play,
@@ -364,6 +380,7 @@ impl Game {
             Mode::Dialogue(d) => self.tick_dialogue(d),
             Mode::Pause { cursor } => self.tick_pause(cursor),
             Mode::Falling { t } => self.tick_falling(t),
+            Mode::Credits { t, from_title } => self.tick_credits(t, from_title),
         };
         self.build_sprites();
         self.build_ui();
@@ -751,6 +768,11 @@ impl Game {
                 h.u8(9);
                 h.u8(t);
             }
+            Mode::Credits { t, from_title } => {
+                h.u8(10);
+                h.u16(t);
+                h.u8(u8::from(from_title));
+            }
         }
         for b in self.flags {
             h.u8(b);
@@ -921,6 +943,27 @@ mod tests {
         // The start spawn is in the village room (1,1), local (144, 80).
         assert_eq!(g.location(), (maps::OVERWORLD, 1, 1));
         assert_eq!((player.x, player.y), (144, 80 + 16));
+    }
+
+    #[test]
+    fn credits_from_the_title() {
+        let mut g = Game::new_title(1);
+        g.tick(Buttons::B);
+        assert!(matches!(g.mode(), Mode::Credits { from_title: true, .. }));
+        let mut seen = false;
+        for _ in 0..2000 {
+            g.tick(Buttons::NONE);
+            let mut row = [0u8; 30];
+            for y in 0..20 {
+                g.ui().row_text(y, &mut row);
+                seen |= row.windows(9).any(|w| w == b"Pixel-boy");
+            }
+            if matches!(g.mode(), Mode::Title { .. }) {
+                break;
+            }
+        }
+        assert!(seen, "the art credit scrolls past");
+        assert!(matches!(g.mode(), Mode::Title { .. }), "back to the title");
     }
 
     #[test]

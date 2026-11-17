@@ -70,6 +70,11 @@ impl Automation {
         }
     }
 
+    /// Is this an automated run (a replay or a screenshot)?
+    pub fn is_active(&self) -> bool {
+        self.has_replay || self.screenshot.is_some()
+    }
+
     /// The game to run: at the replay's `#! start` location if replaying.
     pub fn make_game(&self, clock_seed: u32) -> Game {
         let seed = self.seed(clock_seed);
@@ -77,7 +82,10 @@ impl Automation {
             // `#! title`: start on the title screen with the stored save
             // (used to test continuing a saved game).
             Some(text) if text.lines().any(|l| l.trim() == "#! title") => {
-                Game::new_title_with_save(seed, crate::storage::read().as_deref())
+                Game::new_title_with_save(
+                    seed,
+                    crate::storage::read(crate::storage::Slot::Save).as_deref(),
+                )
             }
             Some(text) => game_core::replay::new_game(text, seed).unwrap_or_else(|e| {
                 eprintln!("replay: {e}");
@@ -86,7 +94,10 @@ impl Automation {
             // Recordings start in play (like replays); normal sessions
             // start on the title screen.
             None if self.record_path.is_some() => Game::new(seed),
-            None => Game::new_title_with_save(seed, crate::storage::read().as_deref()),
+            None => Game::new_title_with_save(
+                seed,
+                crate::storage::read(crate::storage::Slot::Save).as_deref(),
+            ),
         }
     }
 

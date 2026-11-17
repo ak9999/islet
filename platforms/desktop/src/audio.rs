@@ -32,7 +32,7 @@ pub struct Audio {
     /// Music volume step.
     pub music_step: u8,
     /// Sound effect volume step.
-    pub sfx_step: u8,
+    pub sound_step: u8,
     muted: bool,
 }
 
@@ -65,7 +65,7 @@ impl Audio {
             wanted: 0,
             started: false,
             music_step: 3,
-            sfx_step: 4,
+            sound_step: 4,
             muted,
         }
     }
@@ -79,7 +79,7 @@ impl Audio {
             if let Some(Some(s)) =
                 self.sfx.lock().ok().and_then(|v| v.get(usize::from(id)).cloned())
             {
-                play_sound(&s, PlaySoundParams { looped: false, volume: level(self.sfx_step) });
+                play_sound(&s, PlaySoundParams { looped: false, volume: level(self.sound_step) });
             }
         }
         if ev.music != self.wanted {

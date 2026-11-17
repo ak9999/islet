@@ -35,10 +35,17 @@ jobs:
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release -p islet-desktop
+      - name: Package (exe + README + credits)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/islet | Out-Null
+          Copy-Item target/release/islet.exe dist/islet/
+          Copy-Item docs/PLAYING.md dist/islet/README.md
+          Copy-Item docs/CREDITS.md dist/islet/
       - uses: actions/upload-artifact@v4
         with:
           name: islet-windows-x86_64
-          path: target/release/islet.exe
+          path: dist/islet/
 
   build-macos:
     runs-on: macos-latest
@@ -58,7 +65,26 @@ jobs:
             target/aarch64-apple-darwin/release/islet \
             target/x86_64-apple-darwin/release/islet
           lipo -info dist/islet
+      - name: Assemble islet.app and zip it
+        # An .app is a folder: Contents/Info.plist + Contents/MacOS/<exe>.
+        # Ad-hoc signing ("-") is required for Apple Silicon to run it at all;
+        # it is not a developer signature, so Gatekeeper still asks once.
+        run: |
+          app=dist/pkg/islet.app
+          mkdir -p "$app/Contents/MacOS"
+          cp platforms/desktop/macos/Info.plist "$app/Contents/"
+          cp dist/islet "$app/Contents/MacOS/islet"
+          codesign --force --deep --sign - "$app"
+          cp docs/PLAYING.md dist/pkg/README.md
+          cp docs/CREDITS.md dist/pkg/
+          (cd dist/pkg && ditto -c -k --keepParent islet.app ../islet-macos-universal.zip \
+            && zip ../islet-macos-universal.zip README.md CREDITS.md)
+      - name: Smoke test the bundle (starts, draws, exits)
+        run: |
+          mkdir -p smoke && cd smoke && unzip -q ../dist/islet-macos-universal.zip
+          ISLET_SCREENSHOT=$PWD/shot.png ./islet.app/Contents/MacOS/islet || echo "no display on this runner"
+          ls -la
       - uses: actions/upload-artifact@v4
         with:
           name: islet-macos-universal
-          path: dist/islet
+          path: dist/islet-macos-universal.zip

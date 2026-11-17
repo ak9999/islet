@@ -9,6 +9,39 @@ use crate::ui::UiLayer;
 use crate::{Buttons, Game, Mode};
 use game_data::{maps, text, things, ui as tiles};
 
+/// Persistence flag set once the ending credits have rolled. Reserved: the
+/// map flags (numbered by assetc) stay below it.
+pub const CREDITS_FLAG: u16 = 255;
+const _: () = assert!(game_data::maps::FLAG_COUNT < CREDITS_FLAG);
+
+/// The credits, one line per UI row ("" = blank).
+const CREDITS: [&str; 22] = [
+    "I S L E T",
+    "a small adventure",
+    "",
+    "",
+    "ART, MUSIC & SOUND",
+    "Ninja Adventure",
+    "Asset Pack",
+    "by Pixel-boy and AAA",
+    "(CC0)",
+    "",
+    "MADE WITH",
+    "Rust",
+    "macroquad",
+    "agb (GBA)",
+    "",
+    "MAPS",
+    "Tiled format",
+    "",
+    "",
+    "THANK YOU",
+    "FOR PLAYING!",
+    "",
+];
+/// Ticks per scrolled row.
+const CREDITS_ROW_TICKS: u16 = 16;
+
 /// Ticks per typed character in the dialogue box.
 const TYPE_TICKS: u8 = 2;
 /// Game over: ignore buttons this long (so a held button doesn't skip it).
@@ -66,6 +99,9 @@ impl Game {
             self.sfx(game_data::audio::sfx::MENU_OK);
             return Mode::FadeOut { t: 0, map: d.map, spawn: d.spawn };
         }
+        if pressed.contains(Buttons::B) {
+            return Mode::Credits { t: 0, from_title: true };
+        }
         if new_game {
             // How long the title was shown is the GBA's only source of
             // randomness; mix it into the seed.
@@ -75,6 +111,23 @@ impl Game {
             return Mode::FadeOut { t: 0, map: maps::START_MAP, spawn: maps::START_SPAWN };
         }
         Mode::Title { t: t.wrapping_add(1) }
+    }
+
+    pub(crate) fn tick_credits(&mut self, t: u16, from_title: bool) -> Mode {
+        let end = (crate::ui::UI_H as u16 + CREDITS.len() as u16) * CREDITS_ROW_TICKS;
+        let skip = t > 30 && self.input.pressed.intersects(Buttons::START | Buttons::A);
+        if t >= end || skip {
+            return if from_title { Mode::Title { t: 0 } } else { Mode::FadeIn { t: 0 } };
+        }
+        Mode::Credits { t: t + 1, from_title }
+    }
+
+    /// Has the ruin's boss been beaten (its flag set)?
+    pub(crate) fn boss_beaten(&self) -> bool {
+        maps::MAPS
+            .iter()
+            .flat_map(|m| m.things.iter())
+            .any(|t| t.kind == things::ENEMY && t.a == things::enemy::CYCLOPS && self.flag(t.b))
     }
 
     pub(crate) fn tick_dialogue(&mut self, mut d: Dialogue) -> Mode {
@@ -194,8 +247,18 @@ impl Game {
                     ui.boxed(8, 12, 14, 3);
                     ui.text_centred(13, "PRESS START");
                 }
-                ui.boxed(3, 17, 24, 3);
-                ui.text_centred(18, "ART: PIXEL-BOY & AAA");
+                ui.boxed(8, 17, 14, 3);
+                ui.text_centred(18, "B: CREDITS");
+            }
+            Mode::Credits { t, .. } => {
+                ui.fill(0, 0, crate::ui::UI_W, crate::ui::UI_H, tiles::BOX_FILL);
+                let first = crate::ui::UI_H - (t / CREDITS_ROW_TICKS) as i32;
+                for (i, line) in (0i32..).zip(CREDITS) {
+                    let y = first + i;
+                    if (0..crate::ui::UI_H).contains(&y) && !line.is_empty() {
+                        ui.text_centred(y, line);
+                    }
+                }
             }
             mode => {
                 self.draw_hud(&mut ui);

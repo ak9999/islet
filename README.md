@@ -21,15 +21,25 @@ Asset packs go in `assets/vendor/` (see the README there).
 
 ## How to play
 
-| Action | Keyboard | GBA |
-|---|---|---|
-| Move | Arrow keys / WASD | D-pad |
-| Item on A (sword at first); talk, read, open chests | Z or Space | A |
-| Item on B (shield at first) | X | B |
-| Menu: choose items for A/B | Enter | START |
-| Save (in the menu) | Shift | SELECT |
-| Music / sound volume | `-` `=` / `[` `]` | |
+| Action | Keyboard | Gamepad | GBA |
+|---|---|---|---|
+| Move | Arrow keys / WASD | D-pad / left stick | D-pad |
+| Item on A (sword at first); talk, read, open chests | Z or Space | A | A |
+| Item on B (shield at first) | X | B or X | B |
+| Menu: choose items for A/B | Enter | Start | START |
+| Save (in the menu) | Shift | Back | SELECT |
+| Options (window size, fullscreen, volume, keys) | F2 | | |
+| Fullscreen | F11 | | |
+| Music / sound volume | `-` `=` / `[` `]` | | |
 
 The ruin (the dungeon) is in the top-right corner of the overworld. The game
-saves automatically at every entrance; on the title screen START continues.
-Desktop saves go to your user data folder (e.g. `~/.local/share/islet/save.bin`).
+saves automatically at every entrance; on the title screen START continues and
+B shows the credits. Desktop saves and settings go to your user data folder
+(e.g. `~/.local/share/islet/`). The player README shipped with each release is
+[docs/PLAYING.md](docs/PLAYING.md).
+
+## Releases
+
+`cargo xtask dist` builds the Linux tarball, Windows zip, web zip and GBA zip
+into `dist/` (CI builds the macOS `.app`). `cargo xtask smoke` then unpacks
+and runs each one as on a fresh machine.

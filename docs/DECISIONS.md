@@ -395,3 +395,63 @@ the 16 palettes with the world (6 used).
   `game-data` declare `#![forbid(unsafe_code)]` themselves.
 - macroquad's JS bundle logs `register_plugin is not defined` at load (in its
   own networking plugin). It's harmless, and the vendored bundle stays unmodified.
+
+## D-032 — Gamepads (M10)
+
+- PLAN.md says `gilrs` on native desktop. On Linux, gilrs needs `libudev`
+  through pkg-config at build time (a system development package, which this
+  project avoids, see D-030). So Linux gets a small reader for the kernel's
+  joystick devices (`/dev/input/js0..7`, opened non-blocking, rescanned every
+  half second for hot-plugging); gilrs (WGI backend on Windows) is a dependency
+  only for Windows and macOS. The browser reads the standard Gamepad API through
+  `web/gamepad.js`.
+- Every backend reports the W3C "standard gamepad" layout; one table maps it to
+  game buttons: A → A, B or X → B, Start → START, Back → SELECT, LB/RB → L/R,
+  d-pad or left stick (half-way push) → d-pad. The Linux reader assumes the
+  `xpad` button order most pads use.
+- Joystick devices without axes are ignored: some mice register as joysticks
+  (this machine's mouse is `/dev/input/js0` with 32 buttons).
+- gilrs was already in the local crate cache, so adding it downloaded nothing.
+
+## D-033 — Desktop settings (M10)
+
+- `settings.txt` (`name = value` lines, editable by hand) next to `save.bin`;
+  in the browser a second `localStorage` key, through the same storage functions
+  with a slot number. Invalid lines fall back to defaults.
+- Each button has two keys: the one you rebind and a fixed alternative (the
+  arrow keys for the d-pad, Space for A, Right Shift for SELECT…). Binding a
+  key removes it from other buttons. Esc, F1, F2, F11 and the volume keys can't
+  be bound.
+- Window scale "auto" keeps the M1 behaviour (largest whole multiple that
+  fits). A fixed scale resizes the window and is capped by what fits.
+- Options open with F2 (the GBA has no equivalent, so it's desktop-only and
+  doesn't touch the core). The game doesn't tick while they're open.
+- Automated runs (replays, screenshots) use the defaults and never write
+  settings, so a player's settings can't change test results, unless
+  `ISLET_SAVE` points them at a test folder.
+
+## D-034 — Credits (M10)
+
+- Shown from the title screen (B) and once when the player walks out of the
+  ruin after beating its boss (flag 255 remembers it, so it's saved too). The
+  credits scroll up one line every 16 ticks; when they've scrolled past (or on
+  A/START after the first half second) they return to the title (when opened
+  from the title) or fade back into the game (after the ending).
+- The M7 dungeon replay was re-recorded to include the credits; its new hash
+  matches on the GBA.
+
+## D-035 — Release artifacts and smoke tests (M10)
+
+- `cargo xtask dist`: `islet-linux-x86_64.tar.gz`, `islet-windows-x86_64.zip`,
+  `islet-web.zip` (files at the zip's root, which itch.io requires),
+  `islet-gba.zip`. Each contains the player README (`docs/PLAYING.md`) and
+  `CREDITS.md`. macOS: CI builds a universal binary, wraps it in `islet.app`
+  (`platforms/desktop/macos/Info.plist`), ad-hoc signs it (required for Apple
+  Silicon) and zips it with `ditto`. No notarisation (needs a paid Apple account).
+- `cargo xtask smoke` is the "fresh machine" test: each archive is unpacked into
+  `target/smoke/`, run with an empty `HOME` and only the environment variables a
+  desktop session has, and its screenshot must contain a real picture
+  (`tools/png_check.py`, standard-library PNG decoder). The Linux and Windows
+  builds also replay the M3 tour and must print its golden state hash.
+- The Linux binary needs only glibc ≥ 2.34 and libasound at load time (X11 and
+  OpenGL are loaded at run time), so no AppImage was made.

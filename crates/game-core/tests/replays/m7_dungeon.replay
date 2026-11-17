@@ -1,7 +1,7 @@
 # islet replay v1
 # M7 acceptance: the whole ruin, by tests/dungeon.rs (RECORD_DUNGEON=1).
 #! start DUNGEON ENTRANCE
-#! hash 0x75bc377d
+#! hash 0x219cd6a2
 1 LEFT+UP
 70 LEFT
 6 LEFT+UP
@@ -589,7 +589,7 @@
 36 RIGHT
 10 -
 35 UP
-32 -
+705 -
 1 LEFT+UP
 91 LEFT
 64 -

@@ -14,3 +14,4 @@
 
 - [macroquad](https://github.com/not-fl3/macroquad) (MIT/Apache-2.0) — desktop and web frontend.
 - [agb](https://github.com/agbrs/agb) (MPL-2.0) — Game Boy Advance frontend.
+- [gilrs](https://gitlab.com/gilrs-project/gilrs) (MIT/Apache-2.0) — gamepads on Windows and macOS.
