@@ -366,3 +366,32 @@ the 16 palettes with the world (6 used).
   effects. Worst frame including mixing: 211 of 228 scanlines (opening the
   pause menu in the dungeon), so the mixer is fed every frame (no stutter).
 - mGBA is started with `-C mute=1` by the automated GBA checks.
+
+## D-031 — Save/load (M9)
+
+- **Format** (core, `save.rs`): 256 bytes: `ISLT` magic, version, payload
+  length, payload, and an FNV-1a checksum. The payload holds the respawn map and
+  spawn, health, max health, gems, keys, items with their A/B assignment, all
+  256 flags, and the RNG state. Loading rejects short data, wrong magic or version,
+  checksum mismatches (a unit test flips every byte) and impossible values.
+- **Continue** starts at the last entrance (a warp or the game start), as in
+  Link's Awakening; in the dungeon that's its entrance. Opened chests, unlocked
+  doors, beaten bosses, keys and items persist.
+- **When**: autosave after every warp/entrance, and SELECT in the pause menu
+  ("GAME SAVED"). The core only raises a request (`take_save_request`); the
+  frontend calls `save` and stores the bytes.
+- **Title**: with a valid save, START continues and SELECT starts a new game. A
+  damaged save shows "SAVE DATA DAMAGED!" and START begins a new game.
+- **Desktop**: `save.bin` in the OS data folder (XDG / `%APPDATA%` /
+  Application Support), written via a temporary file and rename. `ISLET_SAVE`
+  overrides the location; automated runs (replays, screenshots) never touch the
+  real save. **Browser**: `web/save.js` (a miniquad plugin) keeps the blob as
+  hex in `localStorage`. Its two functions are imported by
+  `platforms/desktop/src/storage.rs`. **GBA**: battery-backed SRAM via agb's save
+  slot manager (its own crash safety; a slot it finds corrupted is passed on as
+  damaged data, so the title reports it).
+- The workspace lint is now `unsafe_code = "deny"` (was `forbid`) so the one
+  browser storage module can `allow` its JavaScript calls. `game-core` and
+  `game-data` declare `#![forbid(unsafe_code)]` themselves.
+- macroquad's JS bundle logs `register_plugin is not defined` at load (in its
+  own networking plugin). It's harmless, and the vendored bundle stays unmodified.

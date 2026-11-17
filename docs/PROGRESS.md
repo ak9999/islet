@@ -298,3 +298,31 @@
   of audible stutter can't be judged automatically. GBA music is low-fi
   (10.5 kHz, 8-bit) by design.
 - Volume settings aren't saved yet (M10 settings).
+
+## M9 — Save/load (2026-11-17)
+
+**Done**
+- Core: versioned, checksummed 256-byte save; `save` / `load` /
+  `new_title_with_save` / `take_save_request`; autosave at entrances, SELECT in
+  the pause menu; title continue / new game / damaged-save message.
+- Desktop: save file in the OS data folder. Browser: localStorage via
+  `web/save.js`. GBA: SRAM via agb (feature `save-check`; `continue` demo).
+
+**Verified**
+- Core (`tests/save.rs`): save in the dungeon (with the grapple), "quit", reload
+  through the title, continue: same entrance, items, keys, health and flags,
+  with the unlocked door still open. A damaged save is detected (every byte flip in
+  a unit test), reported on the title, and a fresh game starts. SELECT on the title
+  starts a new game.
+- Desktop, as separate processes: run 1 played the first 1,500 dungeon ticks and
+  saved from the menu; run 2 continued from the title into the dungeon entrance with
+  the unlocked door open; run 3 with one damaged byte showed "SAVE DATA DAMAGED!".
+- Browser: `save.js` round-trips 256 bytes and keeps them across page reloads
+  (headless Chrome, persistent profile). The game page loads with it.
+- GBA (mGBA, same `.sav` file across boots): boot 1 wrote, boot 2 found the
+  dungeon save, a damaged SRAM image was rejected, and the `continue` demo went from
+  the title into the dungeon. All 5 golden replays still match.
+
+**Deferred / open**
+- One save slot. Volume settings aren't saved (M10 settings).
+- Not tried on a real GBA cartridge or flash cart (only mGBA).

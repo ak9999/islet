@@ -55,10 +55,22 @@ impl Dialogue {
 
 impl Game {
     pub(crate) fn tick_title(&mut self, t: u16) -> Mode {
-        if self.input.pressed.contains(Buttons::START) {
+        let pressed = self.input.pressed;
+        let new_game = pressed.contains(Buttons::START) && self.continue_from.is_none()
+            || pressed.contains(Buttons::SELECT) && self.continue_from.is_some();
+        if pressed.contains(Buttons::START)
+            && let Some(d) = self.continue_from.take()
+        {
+            // Continue: everything from the save, then fade in at its entrance.
+            self.apply_save(&d);
+            self.sfx(game_data::audio::sfx::MENU_OK);
+            return Mode::FadeOut { t: 0, map: d.map, spawn: d.spawn };
+        }
+        if new_game {
             // How long the title was shown is the GBA's only source of
             // randomness; mix it into the seed.
             self.rng = Rng::new(self.rng.state() ^ u32::from(t).wrapping_mul(0x9e37_79b9));
+            self.continue_from = None;
             self.sfx(game_data::audio::sfx::MENU_OK);
             return Mode::FadeOut { t: 0, map: maps::START_MAP, spawn: maps::START_SPAWN };
         }
@@ -95,6 +107,11 @@ impl Game {
         if pressed.contains(Buttons::START) {
             self.sfx(sfx::MENU_OPEN);
             return Mode::Play;
+        }
+        if pressed.contains(Buttons::SELECT) {
+            self.save_request = true;
+            self.saved_in_pause = true;
+            self.sfx(sfx::MENU_OK);
         }
         if pressed.contains(Buttons::DOWN) && cursor + 1 < count {
             cursor += 1;
@@ -165,7 +182,15 @@ impl Game {
                 ui.boxed(5, 4, 20, 7);
                 ui.text_centred(6, "I S L E T");
                 ui.text_centred(8, "a small adventure");
-                if t & 32 == 0 {
+                if self.continue_from.is_some() {
+                    ui.boxed(4, 11, 22, 4);
+                    ui.text_centred(12, "START: CONTINUE");
+                    ui.text_centred(13, "SELECT: NEW GAME");
+                } else if self.save_corrupt {
+                    ui.boxed(2, 11, 26, 4);
+                    ui.text_centred(12, "SAVE DATA DAMAGED!");
+                    ui.text_centred(13, "START: NEW GAME");
+                } else if t & 32 == 0 {
                     ui.boxed(8, 12, 14, 3);
                     ui.text_centred(13, "PRESS START");
                 }
@@ -244,7 +269,8 @@ impl Game {
                 ui.put(6, y, tiles::CURSOR);
             }
         }
-        ui.text_centred(16, "A/B: SET  START: BACK");
+        ui.text_centred(15, "A/B: SET  START: BACK");
+        ui.text_centred(16, if self.saved_in_pause { "GAME SAVED" } else { "SELECT: SAVE" });
     }
 }
 

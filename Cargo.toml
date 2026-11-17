@@ -31,7 +31,9 @@ game-data = { path = "crates/game-data" }
 macroquad = { version = "=0.4.16", default-features = false, features = ["audio"] }
 
 [workspace.lints.rust]
-unsafe_code = "forbid"
+# `deny` (not `forbid`) so the one browser storage module can opt in for its
+# JavaScript calls; game-core and game-data `forbid` unsafe code themselves.
+unsafe_code = "deny"
 
 [workspace.lints.clippy]
 # Applied to every member; individual crates add stricter lints on top.

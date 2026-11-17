@@ -22,6 +22,7 @@ mod audio;
 mod automation;
 mod keyboard;
 mod render;
+mod storage;
 
 use automation::Automation;
 use game_core::{SCREEN_H, SCREEN_W, TICKS_PER_SECOND};
@@ -117,6 +118,11 @@ async fn main() {
         }
 
         audio.play(game.drain_audio());
+        if game.take_save_request() {
+            let mut bytes = [0u8; game_core::save::SAVE_SIZE];
+            game.save(&mut bytes);
+            storage::write(&bytes);
+        }
 
         // Volume settings: -/= music, [/] sound effects.
         let step =

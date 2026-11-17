@@ -3,6 +3,7 @@
 //! from `assets/manifest.toml`; do not edit it by hand. The few types the
 //! generated code refers to are defined here.
 #![no_std]
+#![forbid(unsafe_code)]
 #![deny(clippy::float_arithmetic)]
 #![warn(missing_docs)]
 

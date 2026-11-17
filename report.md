@@ -163,3 +163,14 @@ Fixed-point maths (`Fx`), button input (`Buttons`), `FrameView`, and a player bo
 - **Volume (desktop and browser):** `-` / `=` turn the music down/up and `[` / `]` the sound effects; a small bar shows the level.
 - **GBA:** the pack has no tracker music, so the music tracks are converted into compact 8-bit samples. Expect a lo-fi, retro sound; effects play through the GBA's mixer.
 - **No installs:** Linux audio normally needs a system development package (ALSA). The build instead points to the audio library that's already on your system, inside the project's own build folder.
+
+---
+
+# Milestone 9 report: save/load
+
+**Status: done.** Your progress is kept.
+
+- **Saving:** the game saves automatically every time you go through an entrance (into the house, into the ruin, out again). You can also save from the menu: START, then SELECT ("GAME SAVED").
+- **Continuing:** on the title screen, START continues from your last entrance with your items, hearts, gems, keys, opened chests and unlocked doors; SELECT starts a new game. If the save data is damaged, the title says so and starts a fresh game instead of crashing.
+- **Where it's stored:** desktop in your user data folder (`~/.local/share/islet/save.bin` on Linux), the browser in its local storage, the GBA in cartridge save memory (mGBA writes a `.sav` file next to the ROM).
+- **Checked on every platform:** saving in the dungeon and continuing in a new run was tested on desktop (separate runs), the browser (storage across page reloads) and the GBA (across emulator boots). Damaged data was rejected everywhere.

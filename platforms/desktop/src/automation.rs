@@ -74,6 +74,11 @@ impl Automation {
     pub fn make_game(&self, clock_seed: u32) -> Game {
         let seed = self.seed(clock_seed);
         match &self.replay_text {
+            // `#! title`: start on the title screen with the stored save
+            // (used to test continuing a saved game).
+            Some(text) if text.lines().any(|l| l.trim() == "#! title") => {
+                Game::new_title_with_save(seed, crate::storage::read().as_deref())
+            }
             Some(text) => game_core::replay::new_game(text, seed).unwrap_or_else(|e| {
                 eprintln!("replay: {e}");
                 std::process::exit(1)
@@ -81,7 +86,7 @@ impl Automation {
             // Recordings start in play (like replays); normal sessions
             // start on the title screen.
             None if self.record_path.is_some() => Game::new(seed),
-            None => Game::new_title(seed),
+            None => Game::new_title_with_save(seed, crate::storage::read().as_deref()),
         }
     }
 

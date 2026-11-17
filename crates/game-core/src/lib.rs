@@ -9,6 +9,7 @@
 // traits, iterators, maths on integers) is available. This is what lets the
 // same code run on a Game Boy Advance, which has no operating system.
 #![no_std]
+#![forbid(unsafe_code)]
 // Lints = compiler/clippy checks. `deny` turns them into hard errors.
 #![deny(clippy::float_arithmetic)] // GBA has no FPU: use `Fx` instead.
 #![deny(clippy::std_instead_of_core)]
@@ -28,6 +29,7 @@ mod modes;
 pub mod player;
 pub mod replay;
 pub mod rng;
+pub mod save;
 pub mod ui;
 pub mod view;
 pub mod world;
@@ -197,6 +199,14 @@ pub struct Game {
     /// Sound effects requested since the last `drain_audio` (bit mask).
     /// Output only: not part of the state hash.
     sfx: u32,
+    /// The frontend should store a save now (`take_save_request`).
+    save_request: bool,
+    /// Title screen: a valid save to continue from, if any.
+    continue_from: Option<save::SaveData>,
+    /// Title screen: the stored save was damaged (shown as a warning).
+    save_corrupt: bool,
+    /// Pause menu: the game was just saved (shows "SAVED").
+    saved_in_pause: bool,
     /// Rebuilt at the end of every tick; `frame()` hands out a view of it.
     sprites: SpriteList,
 }
@@ -242,6 +252,10 @@ impl Game {
             room_entry: (Fx::ZERO, Fx::ZERO, Dir::Down),
             hook: dungeon::Hook::default(),
             sfx: 0,
+            save_request: false,
+            continue_from: None,
+            save_corrupt: false,
+            saved_in_pause: false,
             sprites: SpriteList::new(),
         };
         g.enter_spawn(map, spawn);
@@ -253,11 +267,69 @@ impl Game {
     /// A new game that begins on the title screen (what the real frontends
     /// use; tests and replays start straight in play with `Game::new`).
     pub fn new_title(seed: u32) -> Self {
+        Self::new_title_with_save(seed, None)
+    }
+
+    /// The title screen, with the stored save (if the frontend found one).
+    /// START continues from a valid save; a damaged one is reported on the
+    /// title and a new game starts instead.
+    pub fn new_title_with_save(seed: u32, stored: Option<&[u8]>) -> Self {
         let mut g = Self::new(seed);
         g.mode = Mode::Title { t: 0 };
+        match stored.map(save::SaveData::read) {
+            Some(Ok(d)) => g.continue_from = Some(d),
+            Some(Err(_)) => g.save_corrupt = true,
+            None => {}
+        }
         g.build_sprites();
         g.build_ui();
         g
+    }
+
+    /// Encode the game into a save blob (PLAN.md §6). The player will
+    /// continue from their last entrance.
+    pub fn save(&self, out: &mut [u8; save::SAVE_SIZE]) {
+        save::SaveData {
+            map: self.respawn.0,
+            spawn: self.respawn.1,
+            health: self.hud.health.max(2),
+            max_health: self.hud.max_health,
+            gems: self.hud.gems,
+            keys: self.keys,
+            inventory: self.inventory,
+            flags: self.flags,
+            rng: self.rng.state(),
+        }
+        .write(out);
+    }
+
+    /// Restore a save into this game and continue from its entrance.
+    pub fn load(&mut self, data: &[u8]) -> Result<(), save::SaveError> {
+        let d = save::SaveData::read(data)?;
+        self.apply_save(&d);
+        self.enter_spawn(d.map, d.spawn);
+        self.mode = Mode::FadeIn { t: 0 };
+        self.build_sprites();
+        self.build_ui();
+        Ok(())
+    }
+
+    pub(crate) fn apply_save(&mut self, d: &save::SaveData) {
+        self.hud.health = d.health;
+        self.hud.max_health = d.max_health;
+        self.hud.gems = d.gems;
+        self.keys = d.keys;
+        self.inventory = d.inventory;
+        self.flags = d.flags;
+        self.rng = Rng::new(d.rng);
+        self.respawn = (d.map, d.spawn);
+    }
+
+    /// True once after the game wants to be saved (after each warp, or
+    /// SELECT in the pause menu). The frontend then calls `save` and stores
+    /// the bytes.
+    pub fn take_save_request(&mut self) -> bool {
+        core::mem::take(&mut self.save_request)
     }
 
     /// Advance the simulation by exactly one 1/60 s frame, given the buttons
@@ -271,6 +343,8 @@ impl Game {
             Mode::Scroll(s) => self.tick_scroll(s),
             Mode::FadeOut { t, map, spawn } if t + 1 >= FADE_TICKS => {
                 self.enter_spawn(map, spawn);
+                // Autosave at every entrance (warps, continues, new games).
+                self.save_request = true;
                 Mode::FadeIn { t: 0 }
             }
             Mode::FadeOut { t, map, spawn } => Mode::FadeOut { t: t + 1, map, spawn },
@@ -369,6 +443,7 @@ impl Game {
         let Some(map) = self.map_data() else { return Mode::Play };
         if self.input.pressed.contains(Buttons::START) {
             self.sfx(game_data::audio::sfx::MENU_OPEN);
+            self.saved_in_pause = false;
             return Mode::Pause { cursor: 0 };
         }
         if self.input.pressed.contains(Buttons::A) && self.player.swing == 0 && self.hook.phase == 0

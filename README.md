@@ -18,3 +18,18 @@ One-time setup (no root needed): `rustup` (installs the pinned toolchains
 automatically), `cargo install agb-gbafix cargo-zigbuild`, zig on the PATH
 (for Windows builds), and mGBA (`flatpak install --user flathub io.mgba.mGBA`).
 Asset packs go in `assets/vendor/` (see the README there).
+
+## How to play
+
+| Action | Keyboard | GBA |
+|---|---|---|
+| Move | Arrow keys / WASD | D-pad |
+| Item on A (sword at first); talk, read, open chests | Z or Space | A |
+| Item on B (shield at first) | X | B |
+| Menu: choose items for A/B | Enter | START |
+| Save (in the menu) | Shift | SELECT |
+| Music / sound volume | `-` `=` / `[` `]` | |
+
+The ruin (the dungeon) is in the top-right corner of the overworld. The game
+saves automatically at every entrance; on the title screen START continues.
+Desktop saves go to your user data folder (e.g. `~/.local/share/islet/save.bin`).

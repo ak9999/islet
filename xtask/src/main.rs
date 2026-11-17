@@ -27,7 +27,7 @@ commands:
   gba              build the GBA ROM into dist/islet.gba
   gba-run          build the GBA ROM and open it in mGBA
   gba-replay       play the golden replay in mGBA and compare its state hash
-  gba-snapshot TICK OUT.png [WAIT_SECONDS] [--demo-fight|--demo-talk|--demo-dungeon]
+  gba-snapshot TICK OUT.png [WAIT_SECONDS] [--demo-fight|--demo-talk|--demo-dungeon|--demo-continue]
                    run the M3 tour (or M5 fight) on the GBA (in mGBA), freeze at
                    TICK and save the screen rebuilt from video memory
   dist             build every release artifact that can be made on Linux
@@ -138,7 +138,7 @@ fn web(serve: bool) -> Result {
     let out = Path::new("dist/web");
     recreate_dir(out)?;
     copy(format!("target/{WASM_TARGET}/release/islet.wasm"), &out.join("islet.wasm"))?;
-    for f in ["index.html", "mq_js_bundle.js"] {
+    for f in ["index.html", "mq_js_bundle.js", "save.js"] {
         copy(format!("platforms/desktop/web/{f}"), &out.join(f))?;
     }
     println!("web build written to {}", out.display());
@@ -341,6 +341,8 @@ fn gba_snapshot(args: &[String]) -> Result {
         "talk"
     } else if args.iter().any(|a| a == "--demo-dungeon") {
         "dungeon"
+    } else if args.iter().any(|a| a == "--demo-continue") {
+        "continue"
     } else {
         "tour"
     };

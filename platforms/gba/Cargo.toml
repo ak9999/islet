@@ -22,6 +22,8 @@ replay-check = []
 perf = []
 # Drive the game from the embedded M3 tour replay (demo / snapshots).
 replay-input = []
+# Log the SRAM save at boot and write a test save (see src/storage.rs).
+save-check = []
 
 [profile.dev]
 opt-level = 3

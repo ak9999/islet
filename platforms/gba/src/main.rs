@@ -24,6 +24,7 @@ mod render;
 #[path = "generated/audio.rs"]
 mod audio_data;
 mod sound;
+mod storage;
 
 use agb::input::{Button, ButtonController};
 use game_core::Buttons;
@@ -101,13 +102,17 @@ fn main(mut gba: agb::Gba) -> ! {
     let mut renderer = render::Renderer::new();
     let mut sound = sound::Sound::new(gba.mixer.mixer(agb::sound::mixer::Frequency::Hz10512));
 
+    let mut saves = storage::Saves::new(&mut gba.save);
+    #[cfg(feature = "save-check")]
+    storage::check(&mut saves);
+
     let mut input = ButtonController::new();
     #[cfg(not(feature = "replay-input"))]
-    let mut game = Game::new_title(0x1515_7e7e);
+    let mut game = Game::new_title_with_save(0x1515_7e7e, saves.read().as_deref());
     #[cfg(feature = "replay-input")]
     let mut demo = demo::Demo::new();
     #[cfg(feature = "replay-input")]
-    let mut game = demo.new_game();
+    let mut game = demo.new_game(saves.read().as_deref());
     #[cfg(feature = "perf")]
     let mut perf = perf::Perf::default();
     loop {
@@ -131,11 +136,14 @@ fn main(mut gba: agb::Gba) -> ! {
         // Mix the next frame of audio right after the screen update (counted
         // in the perf measurement).
         sound.frame(game.drain_audio());
+        if game.take_save_request() {
+            saves.write(&game);
+        }
     }
 }
 
 /// With `--features replay-input`: the game is driven by an embedded golden
-/// replay (the M3 tour, or `ISLET_DEMO=fight` / `talk` / `dungeon`) instead of the buttons (a demo, and a way to reach exact
+/// replay (the M3 tour, or `ISLET_DEMO=fight` / `talk` / `dungeon` / `continue`) instead of the buttons (a demo, and a way to reach exact
 /// moments for `tools/gba_snapshot.py`). If `ISLET_FREEZE_TICK` was set at
 /// build time, the game stops at that tick (rendering continues) and logs
 /// the background scroll offset.
@@ -147,6 +155,8 @@ mod demo {
     const TOUR: &str = include_str!("../../../crates/game-core/tests/replays/m3_tour.replay");
     const FIGHT: &str = include_str!("../../../crates/game-core/tests/replays/m5_fight.replay");
     const TALK: &str = include_str!("../../../crates/game-core/tests/replays/m6_talk.replay");
+    /// Title screen with the SRAM save, START to continue (M9 check).
+    const CONTINUE: &str = "#! title\n30 -\n1 START\n90 -\n";
     const DUNGEON: &str = include_str!("../../../crates/game-core/tests/replays/m7_dungeon.replay");
     /// Which replay to play: `ISLET_DEMO=fight` or `talk` at build time,
     /// else the tour. (Compared by bytes: `==` on strings isn't const yet.)
@@ -154,6 +164,7 @@ mod demo {
         Some(d) if d.len() == 5 && d.as_bytes()[0] == b'f' => FIGHT,
         Some(d) if d.len() == 4 && d.as_bytes()[1] == b'a' => TALK,
         Some(d) if d.len() == 7 && d.as_bytes()[0] == b'd' => DUNGEON,
+        Some(d) if d.len() == 8 && d.as_bytes()[0] == b'c' => CONTINUE,
         _ => TOUR,
     };
 
@@ -170,7 +181,11 @@ mod demo {
             Demo { runs: runs(TEXT), current: (Buttons::NONE, 0), freeze, reported: false }
         }
 
-        pub fn new_game(&self) -> Game {
+        /// `stored` is the SRAM save, used by replays with `#! title`.
+        pub fn new_game(&self, stored: Option<&[u8]>) -> Game {
+            if TEXT.lines().any(|l| l.trim() == "#! title") {
+                return Game::new_title_with_save(0, stored);
+            }
             game_core::replay::new_game(TEXT, 0).unwrap_or_else(|_| Game::new(0))
         }
 
