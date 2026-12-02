@@ -37,7 +37,7 @@ installed here, and nothing plays sound before M8. **Revisit in M8:** enable the
 `audio` feature, and install `alsa-lib-devel` (Fedora) / `libasound2-dev`
 (Debian) locally; CI already installs it.
 
-## D-005 — Windows cross-compiling with zig instead of MinGW
+## D-005 — Windows cross-compiling with zig instead of MinGW (superseded by D-036)
 
 `cargo xtask windows` uses the system MinGW linker (`x86_64-w64-mingw32-gcc`)
 when present, otherwise `cargo-zigbuild` (zig as the linker). zig installs
@@ -445,9 +445,10 @@ the 16 palettes with the world (6 used).
 - `cargo xtask dist`: `islet-linux-x86_64.tar.gz`, `islet-windows-x86_64.zip`,
   `islet-web.zip` (files at the zip's root, which itch.io requires),
   `islet-gba.zip`. Each contains the player README (`docs/PLAYING.md`) and
-  `CREDITS.md`. macOS: CI builds a universal binary, wraps it in `islet.app`
-  (`platforms/desktop/macos/Info.plist`), ad-hoc signs it (required for Apple
-  Silicon) and zips it with `ditto`. No notarisation (needs a paid Apple account).
+  `CREDITS.md`. (A macOS `.app` build was dropped, see D-037.)
+- CI builds call `cargo xtask dist <target>`, so CI and local archives come
+  from the same code instead of a second copy of the packaging in workflow
+  scripts. Which targets CI builds: see D-038.
 - `cargo xtask smoke` is the "fresh machine" test: each archive is unpacked into
   `target/smoke/`, run with an empty `HOME` and only the environment variables a
   desktop session has, and its screenshot must contain a real picture
@@ -455,3 +456,48 @@ the 16 palettes with the world (6 used).
   builds also replay the M3 tour and must print its golden state hash.
 - The Linux binary needs only glibc ≥ 2.34 and libasound at load time (X11 and
   OpenGL are loaded at run time), so no AppImage was made.
+
+## D-036 — Windows builds link with MinGW only (zig removed)
+
+MinGW (`mingw64-gcc`) is now installed locally, so `cargo xtask windows` uses
+only `x86_64-w64-mingw32-gcc`, the default linker of the
+`x86_64-pc-windows-gnu` target, and the zig / `cargo-zigbuild` fallback from
+D-005 is gone. rustup ships Rust's standard library for the target but no
+linker or Windows import libraries, which is why a MinGW toolchain is needed.
+Local builds and CI (`build.yml` installs `gcc-mingw-w64-x86-64`) now link the
+same way. The MinGW-linked `.exe` was checked under Wine (title screen).
+
+## D-037 — macOS dropped as a target
+
+PLAN.md lists macOS, but it can't be built or tested reliably here: linking
+needs Apple's linker and the macOS SDK, which only run (and are only licensed)
+on Apple hardware, so the build could only ever happen on a CI macOS runner,
+and nobody could check the result. The game is small, and the browser build
+already runs on a Mac, so macOS was removed (human's decision):
+
+- No macOS archive: the `macos` CI job, `cargo xtask dist macos` and
+  `platforms/desktop/macos/Info.plist` are gone.
+- The macOS-only code paths are gone too: `gilrs` is now a dependency for
+  Windows only, and the save folder no longer has a macOS case. Building from
+  source on a Mac would still compile (generic save folder, no gamepads), but
+  that isn't supported or tested.
+- Targets now: Linux, Windows, browser, GBA.
+
+## D-038 — CI builds only the GBA ROM and the GitHub Pages site
+
+The game is small, so CI doesn't build native apps (human's decision).
+`.github/workflows/build.yml`, on every push to `main`:
+
+- **GBA:** `cargo xtask dist gba`; `islet-gba.zip` is kept as a workflow
+  artifact (downloadable from the run's page).
+- **Web:** `cargo xtask dist web`, and `dist/web/` is deployed to GitHub Pages
+  (`actions/upload-pages-artifact` + `actions/deploy-pages`). Needs the
+  repository's Pages source set to "GitHub Actions" once. Pages serves the
+  game from `/<repo>/`, which works because `index.html` uses relative paths.
+  All of a user's project sites share the `<user>.github.io` origin and so
+  its localStorage; the `islet_` key prefix (`web/save.js`) keeps the save
+  separate from other games there.
+- Linux and Windows archives are still made locally with `cargo xtask dist`
+  (Windows linked with MinGW, D-036) and checked with `cargo xtask smoke`.
+- `ci.yml` (the full `cargo xtask check`) is unchanged. No release job: a
+  GitHub release can be added later if wanted.

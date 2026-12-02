@@ -1,6 +1,6 @@
 [package]
 name = "islet-desktop"
-description = "Desktop (Linux/Windows/macOS) and web (WASM) frontend using macroquad"
+description = "Desktop (Linux/Windows) and web (WASM) frontend using macroquad"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -18,7 +18,7 @@ macroquad.workspace = true
 [lints]
 workspace = true
 
-# Gamepads on Windows and macOS (Linux uses a small joydev reader, see
-# src/gamepad.rs; the browser uses the Gamepad API through web/gamepad.js).
-[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+# Gamepads on Windows (Linux uses a small joydev reader, see src/gamepad.rs;
+# the browser uses the Gamepad API through web/gamepad.js).
+[target.'cfg(windows)'.dependencies]
 gilrs = { version = "0.11", default-features = false, features = ["wgi"] }

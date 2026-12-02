@@ -1,0 +1,82 @@
+name: Build
+
+# Builds the GBA ROM and publishes the browser version to GitHub Pages, using
+# the same `cargo xtask dist <target>` commands as a local build. Native
+# Linux/Windows archives are made locally with `cargo xtask dist` (D-038).
+#
+# One-time setup: in the repository's Settings → Pages, set "Source" to
+# "GitHub Actions". The game is then at https://<user>.github.io/<repo>/.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: read
+
+# Runs queue instead of cancelling each other, so a Pages deployment is never
+# stopped half-way.
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  gba:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pinned toolchains
+        # Both commands read rust-toolchain.toml: stable for xtask, nightly for the ROM.
+        run: |
+          rustup toolchain install
+          (cd platforms/gba && rustup toolchain install)
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: gba
+          workspaces: |
+            .
+            platforms/gba
+      - name: agb-gbafix (writes the GBA ROM header)
+        # Keep this version equal to the `agb` version in platforms/gba/Cargo.toml.
+        run: cargo install agb-gbafix --version 0.25.0 --locked
+      - run: cargo xtask dist gba
+      # The zip (ROM + README + credits) is kept as a download on the run's
+      # page; uploaded as-is rather than zipped a second time.
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/islet-gba.zip
+          archive: false
+          if-no-files-found: error
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pinned toolchain (includes the wasm target)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: web
+      # Writes the page to dist/web/: index.html, islet.wasm, the JS loaders,
+      # README.md and CREDITS.md. All paths in it are relative, so it works
+      # from the /<repo>/ sub-folder Pages serves it from.
+      - run: cargo xtask dist web
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/web
+
+  deploy-pages:
+    needs: web
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # publish to GitHub Pages
+      id-token: write # prove the deployment comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

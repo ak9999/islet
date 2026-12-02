@@ -1,21 +1,29 @@
 name: CI
 
+# The full check suite (PLAN.md §7.1): fmt, clippy, tests, no_std, wasm, GBA.
+# Release archives for each platform are built by build.yml.
 on:
   push:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # Full check suite (PLAN.md §7.1): fmt, clippy, tests, no_std, wasm, GBA.
   check-linux:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: System libraries for macroquad
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libx11-dev libxi-dev libgl1-mesa-dev libasound2-dev
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libx11-dev libxi-dev libgl1-mesa-dev libasound2-dev
       - name: Install pinned toolchains
         # Both commands read rust-toolchain.toml (stable root, nightly for GBA).
         run: |
@@ -27,64 +35,3 @@ jobs:
             .
             platforms/gba
       - run: cargo xtask check
-
-  build-windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo build --release -p islet-desktop
-      - name: Package (exe + README + credits)
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force dist/islet | Out-Null
-          Copy-Item target/release/islet.exe dist/islet/
-          Copy-Item docs/PLAYING.md dist/islet/README.md
-          Copy-Item docs/CREDITS.md dist/islet/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: islet-windows-x86_64
-          path: dist/islet/
-
-  build-macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install pinned toolchain + both Mac targets
-        run: |
-          rustup toolchain install
-          rustup target add aarch64-apple-darwin x86_64-apple-darwin
-      - uses: Swatinem/rust-cache@v2
-      - name: Build universal binary
-        run: |
-          cargo build --release -p islet-desktop --target aarch64-apple-darwin
-          cargo build --release -p islet-desktop --target x86_64-apple-darwin
-          mkdir -p dist
-          lipo -create -output dist/islet \
-            target/aarch64-apple-darwin/release/islet \
-            target/x86_64-apple-darwin/release/islet
-          lipo -info dist/islet
-      - name: Assemble islet.app and zip it
-        # An .app is a folder: Contents/Info.plist + Contents/MacOS/<exe>.
-        # Ad-hoc signing ("-") is required for Apple Silicon to run it at all;
-        # it is not a developer signature, so Gatekeeper still asks once.
-        run: |
-          app=dist/pkg/islet.app
-          mkdir -p "$app/Contents/MacOS"
-          cp platforms/desktop/macos/Info.plist "$app/Contents/"
-          cp dist/islet "$app/Contents/MacOS/islet"
-          codesign --force --deep --sign - "$app"
-          cp docs/PLAYING.md dist/pkg/README.md
-          cp docs/CREDITS.md dist/pkg/
-          (cd dist/pkg && ditto -c -k --keepParent islet.app ../islet-macos-universal.zip \
-            && zip ../islet-macos-universal.zip README.md CREDITS.md)
-      - name: Smoke test the bundle (starts, draws, exits)
-        run: |
-          mkdir -p smoke && cd smoke && unzip -q ../dist/islet-macos-universal.zip
-          ISLET_SCREENSHOT=$PWD/shot.png ./islet.app/Contents/MacOS/islet || echo "no display on this runner"
-          ls -la
-      - uses: actions/upload-artifact@v4
-        with:
-          name: islet-macos-universal
-          path: dist/islet-macos-universal.zip

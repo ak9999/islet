@@ -46,13 +46,12 @@ mod imp {
         data_dir().map(|d| d.join("islet").join(file))
     }
 
-    /// The usual per-user data folder of each OS.
+    /// The usual per-user data folder: `%APPDATA%` on Windows, the XDG data
+    /// folder elsewhere.
     fn data_dir() -> Option<PathBuf> {
         let env = |k: &str| std::env::var_os(k).map(PathBuf::from);
         if cfg!(windows) {
             env("APPDATA")
-        } else if cfg!(target_os = "macos") {
-            env("HOME").map(|h| h.join("Library/Application Support"))
         } else {
             env("XDG_DATA_HOME").or_else(|| env("HOME").map(|h| h.join(".local/share")))
         }

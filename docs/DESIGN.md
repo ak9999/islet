@@ -14,7 +14,7 @@ things actually work as they get built.
           +----------------+-----------------+
           |                                  |
   platforms/desktop (std, macroquad)   platforms/gba (nightly, agb)
-  Linux / Windows / macOS / WASM       Game Boy Advance
+  Linux / Windows / WASM               Game Boy Advance
 ```
 
 - Logical screen: 240×160, 16 px HUD strip at the top, 15×9 room of 16 px

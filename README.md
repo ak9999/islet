@@ -1,7 +1,7 @@
 # islet
 
 A small top-down action-adventure in Rust, built from a shared `no_std` core
-that runs on desktop (Linux/Windows/macOS), in the browser (WASM) and on the
+that runs on desktop (Linux/Windows), in the browser (WASM) and on the
 Game Boy Advance. See `PLAN.md` for the full plan and `docs/` for progress.
 
 ## Quick start
@@ -14,9 +14,10 @@ cargo xtask check        # everything CI checks
 cargo xtask help         # all commands
 ```
 
-One-time setup (no root needed): `rustup` (installs the pinned toolchains
-automatically), `cargo install agb-gbafix cargo-zigbuild`, zig on the PATH
-(for Windows builds), and mGBA (`flatpak install --user flathub io.mgba.mGBA`).
+One-time setup: `rustup` (installs the pinned toolchains automatically),
+`cargo install agb-gbafix`, MinGW for Windows builds (`sudo dnf install
+mingw64-gcc`, or `gcc-mingw-w64-x86-64` on Debian/Ubuntu), and mGBA
+(`flatpak install --user flathub io.mgba.mGBA`).
 Asset packs go in `assets/vendor/` (see the README there).
 
 ## How to play
@@ -41,5 +42,12 @@ B shows the credits. Desktop saves and settings go to your user data folder
 ## Releases
 
 `cargo xtask dist` builds the Linux tarball, Windows zip, web zip and GBA zip
-into `dist/` (CI builds the macOS `.app`). `cargo xtask smoke` then unpacks
-and runs each one as on a fresh machine.
+into `dist/`; `cargo xtask dist <target>` builds just one (`linux`, `windows`,
+`web` or `gba`). `cargo xtask smoke` then unpacks and runs each one as on a
+fresh machine. There is no macOS build (see docs/DECISIONS.md D-037).
+
+On GitHub, every push to `main` runs `.github/workflows/build.yml`: it builds
+the GBA zip (downloadable from the workflow run's page) and publishes the
+browser version to GitHub Pages. This needs Pages turned on once: Settings →
+Pages → Source: "GitHub Actions". The Linux and Windows archives are built
+locally only.

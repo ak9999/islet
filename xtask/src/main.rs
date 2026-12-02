@@ -30,7 +30,8 @@ commands:
   gba-snapshot TICK OUT.png [WAIT_SECONDS] [--demo-fight|--demo-talk|--demo-dungeon|--demo-continue]
                    run the M3 tour (or M5 fight) on the GBA (in mGBA), freeze at
                    TICK and save the screen rebuilt from video memory
-  dist             build every release artifact that can be made on Linux
+  dist [TARGET]    build release archives into dist/. TARGET is one of
+                   linux, windows, web, gba; without TARGET, all four
   smoke            test the dist/ artifacts as if on a fresh machine: unpack
                    each into target/smoke/, run it with an empty home folder,
                    check the screen (and a replay's state hash where possible)
@@ -64,7 +65,7 @@ fn main() -> ExitCode {
         "gba-run" => gba_run(),
         "gba-replay" => gba_replay(),
         "gba-snapshot" => gba_snapshot(rest),
-        "dist" => dist(),
+        "dist" => dist(rest.first().map(String::as_str)),
         "smoke" => smoke(),
         "help" | "-h" | "--help" => {
             print!("{HELP}");
@@ -155,25 +156,16 @@ fn web(serve: bool) -> Result {
 }
 
 fn windows(smoke_run: bool) -> Result {
-    // Cross-linking for Windows needs a MinGW-compatible linker. We use zig
-    // (via cargo-zigbuild) because it installs without root; a system MinGW
-    // (`x86_64-w64-mingw32-gcc`) works too. See docs/DECISIONS.md D-005.
-    step(&format!("cross-compiling for Windows ({WINDOWS_TARGET})"))?;
-    let build = ["--release", "-p", "islet-desktop", "--target", WINDOWS_TARGET];
-    if have("x86_64-w64-mingw32-gcc") {
-        let mut a = vec!["build"];
-        a.extend(build);
-        cargo(&a)?;
-    } else if have("cargo-zigbuild") {
-        let mut a = vec!["zigbuild"];
-        a.extend(build);
-        cargo(&a)?;
-    } else {
-        return Err("no Windows linker found. Install one of:\n  \
-             cargo install cargo-zigbuild && python3 -m pip install --user ziglang\n  \
-             (or the system package mingw64-gcc / mingw-w64)"
+    // rustc compiles for Windows by itself, but linking the .exe needs
+    // MinGW's linker and Windows system libraries, which rustup doesn't
+    // ship. See docs/DECISIONS.md D-036.
+    if !have("x86_64-w64-mingw32-gcc") {
+        return Err("the MinGW linker `x86_64-w64-mingw32-gcc` was not found. Install \
+             `mingw64-gcc` (Fedora) or `gcc-mingw-w64-x86-64` (Debian/Ubuntu)"
             .into());
     }
+    step(&format!("cross-compiling for Windows ({WINDOWS_TARGET})"))?;
+    cargo(&["build", "--release", "-p", "islet-desktop", "--target", WINDOWS_TARGET])?;
 
     let stage = Path::new("dist/windows/islet");
     recreate_dir(stage)?;
@@ -394,7 +386,29 @@ fn gba_snapshot(args: &[String]) -> Result {
     ]))
 }
 
-fn dist() -> Result {
+/// Builds one release archive (or, with no target, all of them). CI calls
+/// this once per target, so local and CI archives are made by the same code.
+fn dist(target: Option<&str>) -> Result {
+    match target {
+        None => {
+            dist_linux()?;
+            dist_web()?;
+            windows(false)?;
+            dist_gba()?;
+            println!("\nartifacts are in dist/");
+            Ok(())
+        }
+        Some("linux") => dist_linux(),
+        Some("web") => dist_web(),
+        Some("windows") => windows(false),
+        Some("gba") => dist_gba(),
+        Some(other) => {
+            Err(format!("unknown dist target `{other}` (expected linux, windows, web or gba)"))
+        }
+    }
+}
+
+fn dist_linux() -> Result {
     step("Linux release build")?;
     cargo(&["build", "--release", "-p", "islet-desktop"])?;
     let stage = Path::new("dist/linux/islet");
@@ -407,25 +421,24 @@ fn dist() -> Result {
         "-czf",
         "dist/islet-linux-x86_64.tar.gz",
         "islet",
-    ]))?;
+    ]))
+}
 
-    // The web zip has index.html at its root, ready to upload to any static
-    // host (e.g. itch.io's HTML5 games).
+/// The web zip has index.html at its root, ready to upload to any static
+/// host (e.g. itch.io's HTML5 games).
+fn dist_web() -> Result {
     web(false)?;
     player_docs(Path::new("dist/web"))?;
-    zip_dir(Path::new("dist/web"), Path::new("dist/islet-web.zip"))?;
+    zip_dir(Path::new("dist/web"), Path::new("dist/islet-web.zip"))
+}
 
-    windows(false)?;
-
+fn dist_gba() -> Result {
     let rom = gba()?;
     let stage = Path::new("dist/gba/islet");
     recreate_dir(stage)?;
     copy(rom, &stage.join("islet.gba"))?;
     player_docs(stage)?;
-    zip_dir(stage, Path::new("dist/islet-gba.zip"))?;
-
-    println!("\nartifacts are in dist/ (macOS builds come from CI)");
-    Ok(())
+    zip_dir(stage, Path::new("dist/islet-gba.zip"))
 }
 
 /// The player-facing README and the credits, copied next to a build.

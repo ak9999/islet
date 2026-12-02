@@ -16,7 +16,7 @@
 //!
 //! Backends (see docs/DECISIONS.md D-032):
 //! - Linux: reads the kernel's joystick devices (`/dev/input/js*`) directly.
-//! - Windows and macOS: the `gilrs` crate.
+//! - Windows: the `gilrs` crate.
 //! - Browser: the Gamepad API, through `web/gamepad.js`.
 
 use game_core::Buttons;
@@ -265,9 +265,9 @@ mod imp {
     }
 }
 
-// ------------------------------------------------------ Windows / macOS ---
+// -------------------------------------------------------------- Windows ---
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(windows)]
 mod imp {
     use super::{std_pad::*, stick_bits};
     use gilrs::{Axis, Button, Gilrs};
@@ -352,8 +352,8 @@ mod imp {
     }
 }
 
-// Anything else (e.g. BSDs): no gamepads.
-#[cfg(not(any(target_os = "linux", windows, target_os = "macos", target_arch = "wasm32")))]
+// Anything else (e.g. BSDs, macOS): no gamepads.
+#[cfg(not(any(target_os = "linux", windows, target_arch = "wasm32")))]
 mod imp {
     pub struct Pads;
     impl Pads {

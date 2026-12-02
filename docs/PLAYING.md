@@ -9,7 +9,6 @@ clear the ruin in the top-right corner of the island.
 |---|---|
 | Linux | Unpack the archive and run `./islet`. Needs a 2021-or-newer distribution (glibc 2.34) with ALSA, X11 and OpenGL, which desktop installs have. |
 | Windows | Unzip and run `islet.exe`. (Windows may warn about an unknown publisher: "More info" → "Run anyway".) |
-| macOS | Unzip and open `islet.app`. The app isn't signed: the first time, right-click it → Open → Open. |
 | Browser | Open `index.html` through a web server (browsers don't run WebAssembly from `file://`), e.g. `python3 -m http.server` in the unzipped folder, then visit <http://localhost:8000>. Click the game once so it gets the keyboard. |
 | Game Boy Advance | Load `islet.gba` in an emulator (e.g. mGBA) or a flash cartridge. |
 
@@ -48,7 +47,6 @@ save; SELECT starts a new game.
 |---|---|
 | Linux | `~/.local/share/islet/` |
 | Windows | `%APPDATA%\islet\` |
-| macOS | `~/Library/Application Support/islet/` |
 | Browser | the browser's local storage for the page's address |
 | GBA | the cartridge's battery save (SRAM; `islet.sav` next to the ROM in mGBA) |
 
