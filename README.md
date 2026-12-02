@@ -51,3 +51,10 @@ the GBA zip (downloadable from the workflow run's page) and publishes the
 browser version to GitHub Pages. This needs Pages turned on once: Settings →
 Pages → Source: "GitHub Actions". The Linux and Windows archives are built
 locally only.
+
+## License
+
+Code: MIT OR Apache-2.0, at your option. Game content (art, maps, sound,
+music, text): CC BY 4.0. Art and sound adapted from the CC0 Ninja Adventure
+pack stay CC0 in their original form. See [LICENSE](LICENSE) for which files
+are covered by which license.

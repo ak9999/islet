@@ -1,0 +1,50 @@
+islet — license overview
+Copyright (c) 2026 AJ Khan
+
+This project uses one license for its code and another for its game content.
+
+CODE
+----
+All source code, build scripts, tools and documentation in this repository
+(everything not listed under GAME CONTENT below) is licensed under either of
+
+  * Apache License, Version 2.0  (see LICENSE-APACHE,
+    or https://www.apache.org/licenses/LICENSE-2.0)
+  * MIT License                  (see LICENSE-MIT,
+    or https://opensource.org/licenses/MIT)
+
+at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in this project by you, as defined in the Apache-2.0
+license, shall be dual licensed as above, without any additional terms or
+conditions.
+
+GAME CONTENT
+------------
+The game's content, meaning the art, maps, sound, music and in-game text in
+
+  * assets/                       (except assets/vendor/, see below)
+  * platforms/desktop/assets/     (generated texture atlas)
+  * platforms/gba/gfx/, platforms/gba/sfx/  (generated GBA graphics and audio)
+  * crates/game-data/src/generated/  (with respect to the maps and text it
+                                      contains)
+
+is licensed under the Creative Commons Attribution 4.0 International License
+(CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+To credit it, use: "islet by AJ Khan, CC BY 4.0", with a link to this
+project where possible.
+
+THIRD-PARTY MATERIAL
+--------------------
+Much of the art, sound and music is adapted from the Ninja Adventure Asset
+Pack by Pixel-boy and AAA (https://pixel-boy.itch.io/ninja-adventure-asset-pack),
+which is dedicated to the public domain under CC0 1.0. The original pack
+remains CC0; CC BY 4.0 above applies to this project's own contributions
+(selection, edits, maps and text). The pack itself is not part of this
+repository (assets/vendor/ is not committed).
+
+Libraries used by the game keep their own licenses: macroquad and gilrs
+(MIT OR Apache-2.0) and agb (MPL-2.0, https://github.com/agbrs/agb). See
+docs/CREDITS.md.
